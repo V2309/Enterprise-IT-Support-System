@@ -7,10 +7,10 @@
         MinHeight="720" MinWidth="1100"
         WindowStartupLocation="CenterScreen"
         Icon="pack://application:,,,/Assets/app.ico"
-        Background="#f8fafc">
+        Background="#f4f6f9">
 
     <Window.Resources>
-        <!-- Nút Menu Chính Sidebar (Dark Navy Theme) -->
+        <!-- Nút Menu Chính Sidebar (Dark Navy Theme) — left-indicator active style -->
         <Style x:Key="SidebarMenuButtonStyle" TargetType="Button">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
@@ -28,7 +28,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="border" Property="Background" Value="#1e293b"/>
+                                <Setter TargetName="border" Property="Background" Value="#131c2e"/>
                                 <Setter Property="Foreground" Value="#f8fafc"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -37,10 +37,10 @@
             </Setter>
         </Style>
 
-        <!-- Nút Menu Chính Khi Được Chọn (Active Solid Blue Pill) -->
+        <!-- Nút Menu Chính Khi Được Chọn (Active Left-Indicator Style) -->
         <Style x:Key="SidebarMenuButtonActiveStyle" TargetType="Button" BasedOn="{StaticResource SidebarMenuButtonStyle}">
-            <Setter Property="Background" Value="#2563eb"/>
-            <Setter Property="Foreground" Value="#ffffff"/>
+            <Setter Property="Background" Value="#162032"/>
+            <Setter Property="Foreground" Value="#f1f5f9"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
         </Style>
 
@@ -62,7 +62,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="border" Property="Background" Value="#1e293b"/>
+                                <Setter TargetName="border" Property="Background" Value="#131c2e"/>
                                 <Setter Property="Foreground" Value="#f8fafc"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -71,7 +71,7 @@
             </Setter>
         </Style>
 
-        <!-- Nút Xác Nhận Modal In-App (Solid Soft Blue / Modern Emerald) -->
+        <!-- Nút Xác Nhận Modal In-App (Primary Blue) -->
         <Style x:Key="ModalConfirmButtonStyle" TargetType="Button">
             <Setter Property="Background" Value="#2563eb"/>
             <Setter Property="Foreground" Value="#ffffff"/>
@@ -88,10 +88,10 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="border" Property="Opacity" Value="0.9"/>
+                                <Setter TargetName="border" Property="Background" Value="#1d4ed8"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="border" Property="Opacity" Value="0.8"/>
+                                <Setter TargetName="border" Property="Opacity" Value="0.85"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -99,9 +99,9 @@
             </Setter>
         </Style>
 
-        <!-- Nút Hủy Modal In-App (Outlined Slate) -->
+        <!-- Nút Hủy Modal In-App (Ghost / Outlined Slate) -->
         <Style x:Key="ModalCancelButtonStyle" TargetType="Button">
-            <Setter Property="Background" Value="#f8fafc"/>
+            <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderBrush" Value="#cbd5e1"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Foreground" Value="#475569"/>
@@ -142,12 +142,14 @@
             <!-- 2. Vùng Làm Việc (Header + Content Website) -->
         </Grid.ColumnDefinitions>
 
-        <!-- ================= 1. SIDEBAR TRÁI CỐ ĐỊNH (DARK NAVY) ================= -->
-        <Border Grid.Column="0" Background="#0f172a" BorderBrush="#1e293b" BorderThickness="0,0,1,0">
+        <!-- ================= 1. SIDEBAR TRÁI CỐ ĐỊNH (DEEP DARK PREMIUM) ================= -->
+        <Border Grid.Column="0" Background="#0a0e1a" BorderBrush="#1e2a3a" BorderThickness="0,0,1,0">
             <Grid Margin="16,20,16,16">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <!-- Logo / Brand -->
+                    <RowDefinition Height="Auto"/>
+                    <!-- Separator -->
                     <RowDefinition Height="Auto"/>
                     <!-- Menu Điều Hướng Chính -->
                     <RowDefinition Height="Auto"/>
@@ -159,53 +161,75 @@
                 </Grid.RowDefinitions>
 
                 <!-- 1.1 Brand Header: Logo + Tên App -->
-                <StackPanel Grid.Row="0" Margin="0,0,0,24">
+                <StackPanel Grid.Row="0" Margin="0,0,0,16">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <!-- Logo icon với subtle glow ring -->
                         <Border Width="34" Height="34" CornerRadius="8" Background="#2563eb" Margin="0,0,10,0">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="10" ShadowDepth="0" Opacity="0.5" Color="#3b82f6"/>
+                            </Border.Effect>
                             <ui:SymbolIcon Symbol="Send24" Foreground="White" FontSize="17" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="-1,1,0,0"/>
                         </Border>
                         <TextBlock Text="DeskPilot" FontSize="18" FontWeight="Bold" Foreground="#ffffff" VerticalAlignment="Center"/>
                     </StackPanel>
                 </StackPanel>
 
+                <!-- Separator dưới logo -->
+                <Border Grid.Row="1" Height="1" Background="#1e2a3a" Margin="0,0,0,16"/>
+
                 <!-- 1.2 Menu Điều Hướng Chính -->
-                <StackPanel Grid.Row="1" Margin="0,0,0,20">
-                    <!-- Tab 0: Trò chuyện (Mặc định khi vào lần đầu) -->
+                <StackPanel Grid.Row="2" Margin="0,0,0,20">
+                    <!-- Tab 0: Trò chuyện -->
                     <Button Click="NavChat_Click" Margin="0,0,0,4">
                         <Button.Style>
                             <Style TargetType="Button" BasedOn="{StaticResource SidebarMenuButtonStyle}">
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsChatActive}" Value="True">
-                                        <Setter Property="Background" Value="#2563eb"/>
-                                        <Setter Property="Foreground" Value="#ffffff"/>
+                                        <Setter Property="Background" Value="#162032"/>
+                                        <Setter Property="Foreground" Value="#f1f5f9"/>
                                         <Setter Property="FontWeight" Value="SemiBold"/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </Button.Style>
-                        <DockPanel LastChildFill="True">
-                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
-                                <Path Width="16" Height="16" Stretch="Uniform" Margin="0,0,10,0" VerticalAlignment="Center">
-                                    <Path.Style>
-                                        <Style TargetType="Path">
-                                            <Setter Property="Fill" Value="#94a3b8"/>
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsChatActive}" Value="True">
-                                                    <Setter Property="Fill" Value="#ffffff"/>
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Path.Style>
-                                    <Path.Data>
-                                        M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z
-                                    </Path.Data>
-                                </Path>
-                                <TextBlock Text="Trò chuyện" VerticalAlignment="Center"/>
-                            </StackPanel>
-                            <Border Background="#3b82f6" CornerRadius="8" Padding="6,1" HorizontalAlignment="Right" DockPanel.Dock="Right" VerticalAlignment="Center">
-                                <TextBlock Text="CHAT" Foreground="White" FontSize="9" FontWeight="Bold"/>
+                        <Grid>
+                            <!-- Active indicator bar -->
+                            <Border Width="3" HorizontalAlignment="Left" Margin="-12,4,0,4" CornerRadius="0,2,2,0">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Background" Value="Transparent"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsChatActive}" Value="True">
+                                                <Setter Property="Background" Value="#3b82f6"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
                             </Border>
-                        </DockPanel>
+                            <DockPanel LastChildFill="True" Margin="8,0,0,0">
+                                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                                    <Path Width="16" Height="16" Stretch="Uniform" Margin="0,0,10,0" VerticalAlignment="Center">
+                                        <Path.Style>
+                                            <Style TargetType="Path">
+                                                <Setter Property="Fill" Value="#94a3b8"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsChatActive}" Value="True">
+                                                        <Setter Property="Fill" Value="#f1f5f9"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Path.Style>
+                                        <Path.Data>
+                                            M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z
+                                        </Path.Data>
+                                    </Path>
+                                    <TextBlock Text="Trò chuyện" VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <Border Background="#3b82f6" CornerRadius="8" Padding="6,1" HorizontalAlignment="Right" DockPanel.Dock="Right" VerticalAlignment="Center">
+                                    <TextBlock Text="CHAT" Foreground="White" FontSize="9" FontWeight="Bold"/>
+                                </Border>
+                            </DockPanel>
+                        </Grid>
                     </Button>
 
                     <!-- Tab 1: Tổng quan -->
@@ -214,17 +238,31 @@
                             <Style TargetType="Button" BasedOn="{StaticResource SidebarMenuButtonStyle}">
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsDashboardActive}" Value="True">
-                                        <Setter Property="Background" Value="#2563eb"/>
-                                        <Setter Property="Foreground" Value="#ffffff"/>
+                                        <Setter Property="Background" Value="#162032"/>
+                                        <Setter Property="Foreground" Value="#f1f5f9"/>
                                         <Setter Property="FontWeight" Value="SemiBold"/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </Button.Style>
-                        <StackPanel Orientation="Horizontal">
-                            <ui:SymbolIcon Symbol="Home24" FontSize="16" Margin="0,0,10,0"/>
-                            <TextBlock Text="Tổng quan" VerticalAlignment="Center"/>
-                        </StackPanel>
+                        <Grid>
+                            <Border Width="3" HorizontalAlignment="Left" Margin="-12,4,0,4" CornerRadius="0,2,2,0">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Background" Value="Transparent"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsDashboardActive}" Value="True">
+                                                <Setter Property="Background" Value="#3b82f6"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                            </Border>
+                            <StackPanel Orientation="Horizontal" Margin="8,0,0,0">
+                                <ui:SymbolIcon Symbol="Home24" FontSize="16" Margin="0,0,10,0"/>
+                                <TextBlock Text="Tổng quan" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Grid>
                     </Button>
 
                     <!-- Tab 2: Danh sách Ticket -->
@@ -233,39 +271,67 @@
                             <Style TargetType="Button" BasedOn="{StaticResource SidebarMenuButtonStyle}">
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsTicketsActive}" Value="True">
-                                        <Setter Property="Background" Value="#2563eb"/>
-                                        <Setter Property="Foreground" Value="#ffffff"/>
+                                        <Setter Property="Background" Value="#162032"/>
+                                        <Setter Property="Foreground" Value="#f1f5f9"/>
                                         <Setter Property="FontWeight" Value="SemiBold"/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </Button.Style>
-                        <DockPanel LastChildFill="True">
-                            <ui:SymbolIcon Symbol="DocumentBulletList24" FontSize="16" Margin="0,0,10,0" DockPanel.Dock="Left"/>
-                            <TextBlock Text="Danh sách Ticket" VerticalAlignment="Center" DockPanel.Dock="Left"/>
-                            <Border Background="#ef4444" CornerRadius="10" Padding="6,1" HorizontalAlignment="Right" DockPanel.Dock="Right" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding Tickets.Count}" Foreground="White" FontSize="10" FontWeight="Bold"/>
+                        <Grid>
+                            <Border Width="3" HorizontalAlignment="Left" Margin="-12,4,0,4" CornerRadius="0,2,2,0">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Background" Value="Transparent"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsTicketsActive}" Value="True">
+                                                <Setter Property="Background" Value="#3b82f6"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
                             </Border>
-                        </DockPanel>
+                            <DockPanel LastChildFill="True" Margin="8,0,0,0">
+                                <ui:SymbolIcon Symbol="DocumentBulletList24" FontSize="16" Margin="0,0,10,0" DockPanel.Dock="Left"/>
+                                <TextBlock Text="Danh sách Ticket" VerticalAlignment="Center" DockPanel.Dock="Left"/>
+                                <Border Background="#ef4444" CornerRadius="10" Padding="6,1" HorizontalAlignment="Right" DockPanel.Dock="Right" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Tickets.Count}" Foreground="White" FontSize="10" FontWeight="Bold"/>
+                                </Border>
+                            </DockPanel>
+                        </Grid>
                     </Button>
 
-                    <!-- Tab 3: Quản lý Runbook/Script -->
+                    <!-- Tab 3: Nhật ký thao tác -->
                     <Button Click="NavLogs_Click" Margin="0,0,0,4">
                         <Button.Style>
                             <Style TargetType="Button" BasedOn="{StaticResource SidebarMenuButtonStyle}">
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsLogsActive}" Value="True">
-                                        <Setter Property="Background" Value="#2563eb"/>
-                                        <Setter Property="Foreground" Value="#ffffff"/>
+                                        <Setter Property="Background" Value="#162032"/>
+                                        <Setter Property="Foreground" Value="#f1f5f9"/>
                                         <Setter Property="FontWeight" Value="SemiBold"/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </Button.Style>
-                        <StackPanel Orientation="Horizontal">
-                            <ui:SymbolIcon Symbol="Play24" FontSize="16" Margin="0,0,10,0"/>
-                            <TextBlock Text="Nhật ký thao tác" VerticalAlignment="Center"/>
-                        </StackPanel>
+                        <Grid>
+                            <Border Width="3" HorizontalAlignment="Left" Margin="-12,4,0,4" CornerRadius="0,2,2,0">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Background" Value="Transparent"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsLogsActive}" Value="True">
+                                                <Setter Property="Background" Value="#3b82f6"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                            </Border>
+                            <StackPanel Orientation="Horizontal" Margin="8,0,0,0">
+                                <ui:SymbolIcon Symbol="Play24" FontSize="16" Margin="0,0,10,0"/>
+                                <TextBlock Text="Nhật ký thao tác" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Grid>
                     </Button>
 
                     <!-- Tab 4: Quản lý Thiết bị -->
@@ -274,17 +340,31 @@
                             <Style TargetType="Button" BasedOn="{StaticResource SidebarMenuButtonStyle}">
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsDevicesActive}" Value="True">
-                                        <Setter Property="Background" Value="#2563eb"/>
-                                        <Setter Property="Foreground" Value="#ffffff"/>
+                                        <Setter Property="Background" Value="#162032"/>
+                                        <Setter Property="Foreground" Value="#f1f5f9"/>
                                         <Setter Property="FontWeight" Value="SemiBold"/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </Button.Style>
-                        <StackPanel Orientation="Horizontal">
-                            <ui:SymbolIcon Symbol="Desktop24" FontSize="16" Margin="0,0,10,0"/>
-                            <TextBlock Text="Quản lý Thiết bị" VerticalAlignment="Center"/>
-                        </StackPanel>
+                        <Grid>
+                            <Border Width="3" HorizontalAlignment="Left" Margin="-12,4,0,4" CornerRadius="0,2,2,0">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Background" Value="Transparent"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsDevicesActive}" Value="True">
+                                                <Setter Property="Background" Value="#3b82f6"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                            </Border>
+                            <StackPanel Orientation="Horizontal" Margin="8,0,0,0">
+                                <ui:SymbolIcon Symbol="Desktop24" FontSize="16" Margin="0,0,10,0"/>
+                                <TextBlock Text="Quản lý Thiết bị" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Grid>
                     </Button>
 
                     <!-- Tab 5: Quản lý Công cụ -->
@@ -293,44 +373,76 @@
                             <Style TargetType="Button" BasedOn="{StaticResource SidebarMenuButtonStyle}">
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsToolsActive}" Value="True">
-                                        <Setter Property="Background" Value="#2563eb"/>
-                                        <Setter Property="Foreground" Value="#ffffff"/>
+                                        <Setter Property="Background" Value="#162032"/>
+                                        <Setter Property="Foreground" Value="#f1f5f9"/>
                                         <Setter Property="FontWeight" Value="SemiBold"/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </Button.Style>
-                        <StackPanel Orientation="Horizontal">
-                            <ui:SymbolIcon Symbol="Wrench24" FontSize="16" Margin="0,0,10,0"/>
-                            <TextBlock Text="Quản lý Công cụ" VerticalAlignment="Center"/>
-                        </StackPanel>
+                        <Grid>
+                            <Border Width="3" HorizontalAlignment="Left" Margin="-12,4,0,4" CornerRadius="0,2,2,0">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Background" Value="Transparent"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsToolsActive}" Value="True">
+                                                <Setter Property="Background" Value="#3b82f6"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                            </Border>
+                            <StackPanel Orientation="Horizontal" Margin="8,0,0,0">
+                                <ui:SymbolIcon Symbol="Wrench24" FontSize="16" Margin="0,0,10,0"/>
+                                <TextBlock Text="Quản lý Công cụ" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Grid>
                     </Button>
 
-                    <!-- Tab 6: Kế hoạch Bảo trì -->
+                    <!-- Tab 6: Lịch Bảo Trì -->
                     <Button Click="NavMaintenance_Click">
                         <Button.Style>
                             <Style TargetType="Button" BasedOn="{StaticResource SidebarMenuButtonStyle}">
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsMaintenanceActive}" Value="True">
-                                        <Setter Property="Background" Value="#2563eb"/>
-                                        <Setter Property="Foreground" Value="#ffffff"/>
+                                        <Setter Property="Background" Value="#162032"/>
+                                        <Setter Property="Foreground" Value="#f1f5f9"/>
                                         <Setter Property="FontWeight" Value="SemiBold"/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </Button.Style>
-                        <StackPanel Orientation="Horizontal">
-                            <ui:SymbolIcon Symbol="CalendarLtr24" FontSize="16" Margin="0,0,10,0"/>
-                            <TextBlock Text="Lịch Bảo Trì" VerticalAlignment="Center"/>
-                        </StackPanel>
+                        <Grid>
+                            <Border Width="3" HorizontalAlignment="Left" Margin="-12,4,0,4" CornerRadius="0,2,2,0">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Background" Value="Transparent"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsMaintenanceActive}" Value="True">
+                                                <Setter Property="Background" Value="#3b82f6"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                            </Border>
+                            <StackPanel Orientation="Horizontal" Margin="8,0,0,0">
+                                <ui:SymbolIcon Symbol="CalendarLtr24" FontSize="16" Margin="0,0,10,0"/>
+                                <TextBlock Text="Lịch Bảo Trì" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Grid>
                     </Button>
                 </StackPanel>
 
-                <!-- 1.3 Tiêu Đề Mục Phòng Ban -->
-                <TextBlock Grid.Row="2" Text="PHÒNG BAN" FontSize="10" FontWeight="Bold" Foreground="#64748b" Margin="10,0,0,8"/>
+                <!-- 1.3 Tiêu Đề Mục Phòng Ban — separator + refined label -->
+                <StackPanel Grid.Row="3" Margin="0,0,0,8">
+                    <Border Height="1" Background="#1e2a3a" Margin="0,0,0,10"/>
+                    <TextBlock Text="PHÒNG BAN" FontSize="10" FontWeight="SemiBold" Foreground="#4a6080"
+                               Margin="10,0,0,0"/>
+                </StackPanel>
 
                 <!-- 1.4 Danh Sách Lọc Theo Phòng Ban -->
-                <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <ScrollViewer Grid.Row="4" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel>
                         <Button Style="{StaticResource DeptButtonStyle}" Tag="Kế toán (12)" Click="DeptButton_Click">
                             <StackPanel Orientation="Horizontal">
@@ -372,7 +484,7 @@
                 </ScrollViewer>
 
                 <!-- 1.5 Cài Đặt Dưới Cùng -->
-                <Button Grid.Row="4" Style="{StaticResource SidebarMenuButtonStyle}" Click="NavSettings_Click" Margin="0,10,0,0">
+                <Button Grid.Row="5" Style="{StaticResource SidebarMenuButtonStyle}" Click="NavSettings_Click" Margin="0,10,0,0">
                     <StackPanel Orientation="Horizontal">
                         <ui:SymbolIcon Symbol="Settings24" FontSize="16" Margin="0,0,10,0"/>
                         <TextBlock Text="Cài đặt" VerticalAlignment="Center"/>
@@ -390,8 +502,11 @@
                 <!-- Vùng Content Render Động (SPA Website-like) -->
             </Grid.RowDefinitions>
 
-            <!-- 2.1 HEADER DÙNG CHUNG (WHITE, CLEAN) -->
-            <Border Grid.Row="0" Background="#ffffff" BorderBrush="#e2e8f0" BorderThickness="0,0,0,1" Padding="24,0">
+            <!-- 2.1 HEADER DÙNG CHUNG (WHITE, CLEAN + subtle shadow) -->
+            <Border Grid.Row="0" Background="#ffffff" Padding="24,0">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="12" ShadowDepth="1" Opacity="0.08" Color="#0f172a" Direction="270"/>
+                </Border.Effect>
                 <DockPanel LastChildFill="True">
                     <!-- Bên trái: Thanh tìm kiếm toàn cục -->
                     <Border DockPanel.Dock="Left" Background="#f8fafc" BorderBrush="#e2e8f0" BorderThickness="1" 
@@ -423,9 +538,15 @@
                             </Grid>
                         </Border>
 
-                        <!-- Chip hồ sơ Quản trị viên IT -->
+                        <!-- Chip hồ sơ Quản trị viên IT — gradient avatar -->
                         <StackPanel Orientation="Horizontal" Cursor="Hand" VerticalAlignment="Center">
-                            <Border Width="36" Height="36" CornerRadius="18" Background="#2563eb" Margin="0,0,10,0">
+                            <Border Width="36" Height="36" CornerRadius="18" Margin="0,0,10,0">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                        <GradientStop Color="#2563eb" Offset="0"/>
+                                        <GradientStop Color="#1d4ed8" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Border.Background>
                                 <TextBlock Text="IT" FontWeight="Bold" Foreground="White" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,8,0">
@@ -442,14 +563,14 @@
             <ContentControl Grid.Row="1" Content="{Binding CurrentView}" Margin="20"/>
         </Grid>
 
-        <!-- ================= 3. IN-APP MODAL OVERLAY (CHUẨN WEB / SPA CAO CẤP) ================= -->
+        <!-- ================= 3. IN-APP MODAL OVERLAY ================= -->
         <Grid x:Name="ModalBackdrop" Grid.Column="0" Grid.ColumnSpan="2" 
-              Visibility="Collapsed" Panel.ZIndex="999" Background="#730f172a">
+              Visibility="Collapsed" Panel.ZIndex="999" Background="#99000000">
             <Border Width="420" Background="#ffffff" CornerRadius="16" 
                     BorderBrush="#e2e8f0" BorderThickness="1"
-                    Padding="28,28,28,24" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    Padding="32,32,32,28" HorizontalAlignment="Center" VerticalAlignment="Center">
                 <Border.Effect>
-                    <DropShadowEffect BlurRadius="36" ShadowDepth="6" Opacity="0.22" Color="#0f172a" Direction="270"/>
+                    <DropShadowEffect BlurRadius="48" ShadowDepth="8" Opacity="0.32" Color="#0f172a" Direction="270"/>
                 </Border.Effect>
                 <StackPanel HorizontalAlignment="Center">
                     <!-- Icon Tròn Phản Chiếu Loại Modal -->
@@ -467,7 +588,7 @@
                     <!-- Nội Dung Thông Báo -->
                     <TextBlock x:Name="ModalMessage" Text="Nội dung..." FontSize="13" 
                                Foreground="#64748b" TextWrapping="Wrap" TextAlignment="Center" 
-                               LineHeight="20" Width="360" Margin="0,0,0,24"/>
+                               LineHeight="20" Width="360" Margin="0,0,0,28"/>
 
                     <!-- Các Nút Hành Động -->
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">

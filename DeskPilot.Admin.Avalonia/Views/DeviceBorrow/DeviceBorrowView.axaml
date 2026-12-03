@@ -1,0 +1,250 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:DeskPilot.Admin.Avalonia.ViewModels"
+             xmlns:dto="using:DeskPilot.Shared.DTO"
+             xmlns:h="using:DeskPilot.Admin.Avalonia.Helpers"
+             xmlns:common="using:DeskPilot.Admin.Avalonia.Views.Common"
+             xmlns:conv="using:DeskPilot.Admin.Avalonia.Converters"
+             mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="700"
+             x:Class="DeskPilot.Admin.Avalonia.Views.DeviceBorrowView"
+             x:DataType="vm:DashboardViewModel">
+
+    <Grid RowDefinitions="Auto,Auto,Auto,*">
+        <!-- 1. PAGE HEADER -->
+        <DockPanel Grid.Row="0" Margin="0,0,0,18">
+            <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
+                <TextBlock Text="Mượn / Trả Thiết Bị" Classes="pageTitle"/>
+                <TextBlock Text="Theo dõi các lượt bàn giao tạm thời thiết bị CNTT, cảnh báo quá hạn và quản lý nhận trả"
+                           Classes="pageSubtitle"/>
+            </StackPanel>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Spacing="8">
+                <Button Classes="btnGhost" Content="↻ Làm mới" Click="BtnRefresh_Click"/>
+                <Button Classes="btnPrimary" Click="BtnOpenWebPortal_Click">
+                    <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                        <PathIcon Data="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"
+                                  Width="14" Height="14" Foreground="White" VerticalAlignment="Center"/>
+                        <TextBlock Text="Mở Web Portal" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </DockPanel>
+
+        <!-- 2. KPI STATS CARDS -->
+        <Grid Grid.Row="1" ColumnDefinitions="*,*,*,*" Margin="0,0,0,16">
+            <Border Grid.Column="0" Classes="kpiCard" Margin="0,0,12,0">
+                <Grid ColumnDefinitions="Auto,*">
+                    <Border Grid.Column="0" Width="44" Height="44" CornerRadius="12" Background="{StaticResource BrandTint}" Margin="0,0,13,0">
+                        <PathIcon Data="M20 18c1.1 0 1.99-.9 1.99-2L22 6c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2H0v2h24v-2h-4zM4 6h16v10H4V6z"
+                                  Foreground="{StaticResource BrandPrimary}" Width="18" Height="18" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="Đang cho mượn" Classes="kpiLabel"/>
+                        <TextBlock Text="{Binding BorrowingCount}" Classes="kpiValue" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Border Grid.Column="1" Classes="kpiCard" Margin="0,0,12,0">
+                <Grid ColumnDefinitions="Auto,*">
+                    <Border Grid.Column="0" Width="44" Height="44" CornerRadius="12" Background="{StaticResource DangerTint}" Margin="0,0,13,0">
+                        <PathIcon Data="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"
+                                  Foreground="{StaticResource DangerPrimary}" Width="18" Height="18" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="Quá hạn hẹn trả" Classes="kpiLabel"/>
+                        <TextBlock Text="{Binding OverdueBorrowCount}" Classes="kpiValue" Foreground="{StaticResource DangerPrimary}" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Border Grid.Column="2" Classes="kpiCard" Margin="0,0,12,0">
+                <Grid ColumnDefinitions="Auto,*">
+                    <Border Grid.Column="0" Width="44" Height="44" CornerRadius="12" Background="{StaticResource SuccessTint}" Margin="0,0,13,0">
+                        <PathIcon Data="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"
+                                  Foreground="{StaticResource SuccessPrimary}" Width="18" Height="18" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="Đã hoàn trả" Classes="kpiLabel"/>
+                        <TextBlock Text="{Binding ReturnedCount}" Classes="kpiValue" Foreground="{StaticResource SuccessPrimary}" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Border Grid.Column="3" Classes="kpiCard">
+                <Grid ColumnDefinitions="Auto,*">
+                    <Border Grid.Column="0" Width="44" Height="44" CornerRadius="12" Background="{StaticResource VioletTint}" Margin="0,0,13,0">
+                        <PathIcon Data="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"
+                                  Foreground="{StaticResource VioletPrimary}" Width="18" Height="18" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="Tổng lượt phiếu" Classes="kpiLabel"/>
+                        <TextBlock Text="{Binding DeviceBorrows.Count}" Classes="kpiValue" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- 3. TOOLBAR -->
+        <Border Grid.Row="2" Classes="toolbar" Margin="0,0,0,16">
+            <Grid ColumnDefinitions="2*,1.2*,1.2*,Auto">
+                <Border Grid.Column="0" Classes="searchPill" Margin="0,0,10,0">
+                    <Grid ColumnDefinitions="Auto,*">
+                        <PathIcon Grid.Column="0" Data="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"
+                                  Foreground="{StaticResource InkMuted}" Width="13" Height="13" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                        <TextBox x:Name="TxtSearch" Grid.Column="1" Classes="searchInput"
+                                 FontSize="12.5" VerticalContentAlignment="Center"
+                                 PlaceholderText="Tìm theo người mượn, tên máy, mã thiết bị, máy trạm..."/>
+                    </Grid>
+                </Border>
+
+                <ComboBox x:Name="CmbStatus" Grid.Column="1" Height="36" Margin="0,0,10,0"
+                          VerticalContentAlignment="Center" FontSize="12" HorizontalAlignment="Stretch" SelectedIndex="0">
+                    <ComboBoxItem Content="Tất cả trạng thái"/>
+                    <ComboBoxItem Content="Đang mượn"/>
+                    <ComboBoxItem Content="Quá hạn"/>
+                    <ComboBoxItem Content="Đã trả"/>
+                </ComboBox>
+
+                <ComboBox x:Name="CmbDepartment" Grid.Column="2" Height="36" Margin="0,0,10,0"
+                          VerticalContentAlignment="Center" FontSize="12" HorizontalAlignment="Stretch" SelectedIndex="0">
+                    <ComboBoxItem Content="Tất cả phòng ban"/>
+                    <ComboBoxItem Content="Kỹ thuật"/>
+                    <ComboBoxItem Content="Kế toán"/>
+                    <ComboBoxItem Content="Kinh doanh"/>
+                    <ComboBoxItem Content="Nhân sự"/>
+                    <ComboBoxItem Content="Marketing"/>
+                    <ComboBoxItem Content="Ban giám đốc"/>
+                </ComboBox>
+
+                <Button Grid.Column="3" Classes="btnPrimary" Content="Lọc dữ liệu" Height="36" Click="BtnFilter_Click"/>
+            </Grid>
+        </Border>
+
+        <!-- 4. DATA TABLE -->
+        <Border Grid.Row="3" Classes="tableCard">
+            <Grid RowDefinitions="*,Auto">
+                <DataGrid x:Name="DeviceBorrowsDataGrid" Grid.Row="0"
+                          ItemsSource="{Binding DeviceBorrowsPager.PagedItems}" AutoGenerateColumns="False"
+                          IsReadOnly="True" GridLinesVisibility="Horizontal" HeadersVisibility="Column"
+                          RowHeight="50">
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Width="54" CanUserSort="False">
+                            <DataGridTemplateColumn.Header>
+                                <Border Width="38" VerticalAlignment="Center">
+                                    <CheckBox Classes="gridCheck" Click="ChkSelectAll_Click" ToolTip.Tip="Chọn tất cả trang này"/>
+                                </Border>
+                            </DataGridTemplateColumn.Header>
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="h:BorrowRow">
+                                    <CheckBox Classes="gridCheck" IsChecked="{Binding IsSelected, Mode=TwoWay}"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <DataGridTemplateColumn Header="THIẾT BỊ MƯỢN" Width="2*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="h:BorrowRow">
+                                    <StackPanel VerticalAlignment="Center" Margin="8,0">
+                                        <TextBlock Text="{Binding Item.DeviceName}" FontWeight="SemiBold" FontSize="12.5"
+                                                   Foreground="{StaticResource InkPrimary}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding Item.DeviceCode}" FontFamily="{StaticResource MonoFontFamily}"
+                                                   FontSize="11" Foreground="{StaticResource BrandPrimary}" Margin="0,1,0,0"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <DataGridTemplateColumn Header="NGƯỜI MƯỢN" Width="1.5*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="h:BorrowRow">
+                                    <StackPanel VerticalAlignment="Center" Margin="8,0">
+                                        <TextBlock Text="{Binding Item.BorrowerName}" FontWeight="SemiBold" FontSize="12.5"
+                                                   Foreground="{StaticResource InkPrimary}"/>
+                                        <TextBlock Text="{Binding Item.MachineId, StringFormat='Máy: {0}'}"
+                                                   FontSize="10.5" Foreground="{StaticResource InkTertiary}" Margin="0,1,0,0"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <DataGridTemplateColumn Header="PHÒNG BAN" Width="120">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="h:BorrowRow">
+                                    <Border Background="{StaticResource SurfaceMutedBg}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1"
+                                            CornerRadius="8" Padding="9,3" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="8,0">
+                                        <TextBlock Text="{Binding Item.BorrowerDepartment}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource InkSecondary}"/>
+                                    </Border>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <DataGridTemplateColumn Header="NGÀY MƯỢN" Width="110">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="h:BorrowRow">
+                                    <TextBlock Text="{Binding Item.BorrowDate, StringFormat='{}{0:dd/MM/yyyy}'}"
+                                               FontSize="11.5" Foreground="{StaticResource InkTertiary}" VerticalAlignment="Center" Margin="8,0"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <DataGridTemplateColumn Header="HẠN TRẢ" Width="110">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="h:BorrowRow">
+                                    <TextBlock Text="{Binding Item.ExpectedReturnDate, StringFormat='{}{0:dd/MM/yyyy}'}"
+                                               FontSize="11.5" FontWeight="SemiBold"
+                                               Foreground="{Binding Item.DisplayStatus, Converter={x:Static conv:StatusBrushConverter.Foreground}}"
+                                               VerticalAlignment="Center" Margin="8,0"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <DataGridTextColumn Header="MỤC ĐÍCH" Binding="{Binding Item.Purpose}" Width="1.5*"/>
+
+                        <DataGridTemplateColumn Header="TRẠNG THÁI" Width="130">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="h:BorrowRow">
+                                    <Border CornerRadius="8" Padding="9,3" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="8,0" BorderThickness="1"
+                                            Background="{Binding Item.DisplayStatus, Converter={x:Static conv:StatusBrushConverter.Background}}"
+                                            BorderBrush="{Binding Item.DisplayStatus, Converter={x:Static conv:StatusBrushConverter.Border}}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                            <Ellipse Width="6" Height="6" Fill="{Binding Item.DisplayStatus, Converter={x:Static conv:StatusBrushConverter.Dot}}" VerticalAlignment="Center"/>
+                                            <TextBlock Text="{Binding Item.DisplayStatus}" FontSize="11" FontWeight="SemiBold"
+                                                       Foreground="{Binding Item.DisplayStatus, Converter={x:Static conv:StatusBrushConverter.Foreground}}"/>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <DataGridTemplateColumn Header="THAO TÁC" Width="135">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="h:BorrowRow">
+                                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="8,0">
+                                        <Button Classes="btnTinted" Content="Nhận trả"
+                                                Height="28" Padding="9,0" FontSize="11" CornerRadius="7"
+                                                IsEnabled="{Binding Item.CanReturn}"
+                                                IsVisible="{Binding Item.CanReturn}"
+                                                Click="BtnReturnRow_Click"/>
+                                        <Border IsVisible="{Binding Item.IsReturned}"
+                                                Background="{StaticResource SuccessTint}" BorderBrush="{StaticResource SuccessBorder}" BorderThickness="1"
+                                                CornerRadius="7" Padding="7,3" VerticalAlignment="Center">
+                                            <TextBlock Text="✓ Đã trả" FontSize="10.5" Foreground="{StaticResource SuccessPrimary}" FontWeight="SemiBold"/>
+                                        </Border>
+                                        <Button Width="28" Height="28" Padding="0" Background="{StaticResource DangerTint}" CornerRadius="7"
+                                                BorderThickness="0" Cursor="Hand" Click="BtnDeleteRow_Click" ToolTip.Tip="Xóa phiếu mượn">
+                                            <PathIcon Data="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
+                                                      Width="11" Height="11" Foreground="{StaticResource DangerPrimary}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Button>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+                <common:PaginationBar Grid.Row="1" DataContext="{Binding DeviceBorrowsPager}" BulkActionRequested="BtnBulkDelete_Click"/>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

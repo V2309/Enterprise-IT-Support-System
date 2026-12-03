@@ -66,6 +66,176 @@ namespace DeskPilot.Server.Migrations
                     b.ToTable("action_logs", (string)null);
                 });
 
+            modelBuilder.Entity("DeskPilot.Server.Models.AiAgentTrace", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Actor")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("actor");
+
+                    b.Property<string>("AgentName")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("agent_name");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("error_message");
+
+                    b.Property<bool>("IsSuccess")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_success");
+
+                    b.Property<long>("LatencyMs")
+                        .HasColumnType("bigint")
+                        .HasColumnName("latency_ms");
+
+                    b.Property<string>("ModelUsed")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("model_used");
+
+                    b.Property<int>("OutputTokens")
+                        .HasColumnType("integer")
+                        .HasColumnName("output_tokens");
+
+                    b.Property<int>("PromptTokens")
+                        .HasColumnType("integer")
+                        .HasColumnName("prompt_tokens");
+
+                    b.Property<int>("ToolCallsCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("tool_calls_count");
+
+                    b.Property<string>("TraceId")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("trace_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_ai_agent_traces");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_ai_agent_traces_created_at");
+
+                    b.HasIndex("TraceId")
+                        .HasDatabaseName("ix_ai_agent_traces_trace_id");
+
+                    b.ToTable("ai_agent_traces", (string)null);
+                });
+
+            modelBuilder.Entity("DeskPilot.Server.Models.AiIdempotencyRecord", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ActionType")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("action_type");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("IdempotencyKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("idempotency_key");
+
+                    b.Property<bool>("IsSuccess")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_success");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("message");
+
+                    b.HasKey("Id")
+                        .HasName("pk_ai_idempotency_records");
+
+                    b.HasIndex("ExpiresAt")
+                        .HasDatabaseName("ix_ai_idempotency_records_expires_at");
+
+                    b.HasIndex("IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_ai_idempotency_records_idempotency_key");
+
+                    b.ToTable("ai_idempotency_records", (string)null);
+                });
+
+            modelBuilder.Entity("DeskPilot.Server.Models.AiMemoryNote", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("category");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("content");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("ScopeKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("scope_key");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_ai_memory_notes");
+
+                    b.HasIndex("ScopeKey", "UpdatedAt")
+                        .HasDatabaseName("ix_ai_memory_notes_scope_key_updated_at");
+
+                    b.ToTable("ai_memory_notes", (string)null);
+                });
+
             modelBuilder.Entity("DeskPilot.Server.Models.ChatMessage", b =>
                 {
                     b.Property<int>("Id")
@@ -83,6 +253,12 @@ namespace DeskPilot.Server.Migrations
                     b.Property<bool>("IsFromAdmin")
                         .HasColumnType("boolean")
                         .HasColumnName("is_from_admin");
+
+                    b.Property<bool>("IsFromAi")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_from_ai");
 
                     b.Property<string>("MachineName")
                         .IsRequired()
@@ -106,6 +282,11 @@ namespace DeskPilot.Server.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("sent_at")
                         .HasDefaultValueSql("NOW()");
+
+                    b.Property<string>("SuggestedCommand")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("suggested_command");
 
                     b.HasKey("Id")
                         .HasName("pk_chat_messages");
@@ -233,6 +414,217 @@ namespace DeskPilot.Server.Migrations
                         .HasDatabaseName("ix_devices_status");
 
                     b.ToTable("devices", (string)null);
+                });
+
+            modelBuilder.Entity("DeskPilot.Server.Models.DeviceBorrowRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime?>("ActualReturnDate")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("actual_return_date");
+
+                    b.Property<DateTime>("BorrowDate")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("borrow_date");
+
+                    b.Property<string>("BorrowerDepartment")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("borrower_department");
+
+                    b.Property<string>("BorrowerEmail")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("borrower_email");
+
+                    b.Property<string>("BorrowerName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("borrower_name");
+
+                    b.Property<string>("BorrowerPhone")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("borrower_phone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("DeviceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("device_id");
+
+                    b.Property<DateTime?>("ExpectedReturnDate")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expected_return_date");
+
+                    b.Property<string>("HandledBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("handled_by");
+
+                    b.Property<string>("InitialCondition")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("initial_condition");
+
+                    b.Property<string>("MachineId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("machine_id");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("text")
+                        .HasColumnName("notes");
+
+                    b.Property<string>("Purpose")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("purpose");
+
+                    b.Property<string>("ReceivedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("received_by");
+
+                    b.Property<string>("ReturnCondition")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("return_condition");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_device_borrow_records");
+
+                    b.HasIndex("BorrowerDepartment")
+                        .HasDatabaseName("ix_device_borrow_records_borrower_department");
+
+                    b.HasIndex("BorrowerName")
+                        .HasDatabaseName("ix_device_borrow_records_borrower_name");
+
+                    b.HasIndex("DeviceId")
+                        .HasDatabaseName("ix_device_borrow_records_device_id");
+
+                    b.HasIndex("ExpectedReturnDate")
+                        .HasDatabaseName("ix_device_borrow_records_expected_return_date");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("ix_device_borrow_records_status");
+
+                    b.ToTable("device_borrow_records", (string)null);
+                });
+
+            modelBuilder.Entity("DeskPilot.Server.Models.KnowledgeArticle", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Author")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("author");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("category");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("content");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Tags")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("tags");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_knowledge_articles");
+
+                    b.HasIndex("UpdatedAt")
+                        .HasDatabaseName("ix_knowledge_articles_updated_at");
+
+                    b.HasIndex("IsActive", "Category")
+                        .HasDatabaseName("ix_knowledge_articles_is_active_category");
+
+                    b.ToTable("knowledge_articles", (string)null);
+                });
+
+            modelBuilder.Entity("DeskPilot.Server.Models.KnowledgeChunk", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ArticleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("article_id");
+
+                    b.Property<int>("ChunkIndex")
+                        .HasColumnType("integer")
+                        .HasColumnName("chunk_index");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("content");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("EmbeddingJson")
+                        .HasColumnType("text")
+                        .HasColumnName("embedding_json");
+
+                    b.HasKey("Id")
+                        .HasName("pk_knowledge_chunks");
+
+                    b.HasIndex("ArticleId", "ChunkIndex")
+                        .HasDatabaseName("ix_knowledge_chunks_article_id_chunk_index");
+
+                    b.ToTable("knowledge_chunks", (string)null);
                 });
 
             modelBuilder.Entity("DeskPilot.Server.Models.Machine", b =>
@@ -594,6 +986,30 @@ namespace DeskPilot.Server.Migrations
                     b.ToTable("tools", (string)null);
                 });
 
+            modelBuilder.Entity("DeskPilot.Server.Models.DeviceBorrowRecord", b =>
+                {
+                    b.HasOne("DeskPilot.Server.Models.Device", "Device")
+                        .WithMany()
+                        .HasForeignKey("DeviceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_device_borrow_records_devices_device_id");
+
+                    b.Navigation("Device");
+                });
+
+            modelBuilder.Entity("DeskPilot.Server.Models.KnowledgeChunk", b =>
+                {
+                    b.HasOne("DeskPilot.Server.Models.KnowledgeArticle", "Article")
+                        .WithMany("Chunks")
+                        .HasForeignKey("ArticleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_knowledge_chunks_knowledge_articles_article_id");
+
+                    b.Navigation("Article");
+                });
+
             modelBuilder.Entity("DeskPilot.Server.Models.MaintenanceSchedule", b =>
                 {
                     b.HasOne("DeskPilot.Server.Models.Device", "Device")
@@ -608,6 +1024,11 @@ namespace DeskPilot.Server.Migrations
             modelBuilder.Entity("DeskPilot.Server.Models.Device", b =>
                 {
                     b.Navigation("MaintenanceSchedules");
+                });
+
+            modelBuilder.Entity("DeskPilot.Server.Models.KnowledgeArticle", b =>
+                {
+                    b.Navigation("Chunks");
                 });
 #pragma warning restore 612, 618
         }

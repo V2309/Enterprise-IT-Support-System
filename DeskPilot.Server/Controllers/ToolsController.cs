@@ -70,6 +70,19 @@ namespace DeskPilot.Server.Controllers
             return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
         }
 
+        // POST api/tools/import
+        [HttpPost("import")]
+        public async Task<ActionResult<BulkImportResultDto>> Import([FromBody] List<ToolUpsertRequest> requests, CancellationToken ct = default)
+        {
+            if (requests == null || requests.Count == 0)
+            {
+                return BadRequest(new { message = "Danh sách công cụ import không được để trống." });
+            }
+
+            var result = await _toolService.ImportAsync(requests, ct);
+            return Ok(result);
+        }
+
         // PUT api/tools/{id:guid}
         [HttpPut("{id:guid}")]
         public async Task<ActionResult<ToolDto>> Update(Guid id, [FromBody] ToolUpsertRequest request, CancellationToken ct = default)

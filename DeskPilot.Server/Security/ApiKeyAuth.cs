@@ -71,6 +71,22 @@ namespace DeskPilot.Server.Security
         }
     }
 
+    /// <summary>
+    /// Marks an endpoint as accessible without an API key (e.g. employee self-service portal).
+    /// </summary>
+    [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
+    public sealed class AllowPublicPortalAttribute : Attribute
+    {
+    }
+
+    /// <summary>
+    /// Marks an /api endpoint as accessible to both Admin and Agent API keys.
+    /// </summary>
+    [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
+    public sealed class AllowAgentApiAttribute : Attribute
+    {
+    }
+
     public static class ApiKeyMiddlewareExtensions
     {
         // Chặn sớm (401/403) các request không hợp lệ tới REST API và SignalR Hub
@@ -88,6 +104,13 @@ namespace DeskPilot.Server.Security
                     return;
                 }
 
+                var endpoint = context.GetEndpoint();
+                if (endpoint?.Metadata.GetMetadata<AllowPublicPortalAttribute>() != null)
+                {
+                    await next();
+                    return;
+                }
+
                 var validator = context.RequestServices.GetRequiredService<ApiKeyValidator>();
                 var role = validator.Resolve(context);
 
@@ -97,21 +120,14 @@ namespace DeskPilot.Server.Security
                     return;
                 }
 
-                // Endpoint upload ảnh chat cho phép cả IT Admin lẫn Agent máy trạm
-                var isChatUpload = path.StartsWithSegments("/api/chat/upload");
-                if (isChatUpload)
+                if (isApi && role != ClientRole.Admin)
                 {
-                    if (role != ClientRole.Admin && role != ClientRole.Agent)
+                    var allowAgent = endpoint?.Metadata.GetMetadata<AllowAgentApiAttribute>() != null;
+                    if (!allowAgent || role != ClientRole.Agent)
                     {
                         context.Response.StatusCode = StatusCodes.Status403Forbidden;
                         return;
                     }
-                }
-                else if (isApi && role != ClientRole.Admin)
-                {
-                    // Các REST API quản trị khác chỉ dành cho IT Admin
-                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
-                    return;
                 }
 
                 await next();

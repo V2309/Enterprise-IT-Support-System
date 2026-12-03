@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
@@ -15,6 +16,7 @@ namespace DeskPilot.Shared.DTO
         private string _spoolerStatus = "Running";
         private string _statusMessage = "Bình thường";
         private DateTime _lastSeen = DateTime.Now;
+        private List<ProcessInfoDto> _topProcesses = new();
 
         // Tên định danh của máy trạm (ví dụ: PC-KETOAN-01)
         public string MachineName
@@ -105,6 +107,13 @@ namespace DeskPilot.Shared.DTO
         {
             get => _lastSeen;
             set => SetField(ref _lastSeen, value);
+        }
+
+        // Danh sách Top tiến trình tiêu thụ nhiều CPU / RAM nhất trên máy trạm
+        public List<ProcessInfoDto> TopProcesses
+        {
+            get => _topProcesses;
+            set => SetField(ref _topProcesses, value ?? new List<ProcessInfoDto>());
         }
 
         // Sự kiện thông báo thay đổi dữ liệu cho DataBinding của WPF

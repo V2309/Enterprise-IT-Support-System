@@ -2,6 +2,7 @@ using DeskPilot.Server.Data;
 using DeskPilot.Server.Hubs;
 using DeskPilot.Server.Security;
 using DeskPilot.Server.Services;
+using DeskPilot.Server.Services.Agent;
 using DeskPilot.Server.Services.Storage;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -39,11 +40,32 @@ builder.Services.AddScoped<IActionLogService, ActionLogService>();
 builder.Services.AddScoped<IDeviceService, DeviceService>();
 builder.Services.AddScoped<IToolService, ToolService>();
 builder.Services.AddScoped<IMaintenanceService, MaintenanceService>();
+builder.Services.AddScoped<IDeviceBorrowService, DeviceBorrowService>();
 builder.Services.AddScoped<IChatService, DeskPilot.Server.Services.Chat.ChatService>();
+builder.Services.AddScoped<DeskPilot.Server.Services.Chat.ChatDispatchService>();
+builder.Services.AddSingleton<AiChatOrchestrator>();
 
 // Cấu hình ImageKit và dịch vụ upload ảnh lên Cloud Storage
 builder.Services.Configure<ImageKitOptions>(builder.Configuration.GetSection(ImageKitOptions.SectionName));
 builder.Services.AddHttpClient<IImageStorageService, ImageKitStorageService>();
+
+// Cấu hình Gemini AI Agent & OpenAI Fallback (Feature #48, #49 & #53)
+builder.Services.Configure<GeminiOptions>(builder.Configuration.GetSection(GeminiOptions.SectionName));
+builder.Services.Configure<OpenAiOptions>(builder.Configuration.GetSection(OpenAiOptions.SectionName));
+builder.Services.AddHttpClient<OpenAiFallbackClient>(c =>
+{
+    c.Timeout = TimeSpan.FromSeconds(60);
+});
+builder.Services.AddHttpClient<GeminiHttpClient>(c =>
+{
+    c.Timeout = TimeSpan.FromSeconds(60);
+});
+builder.Services.AddScoped<ClientSupportAgent>();
+builder.Services.AddScoped<AdminCopilotAgent>();
+builder.Services.AddScoped<AdminActionDispatcher>();
+builder.Services.AddScoped<IAiPersistenceService, AiPersistenceService>();
+builder.Services.AddScoped<DeskPilot.Server.Services.Knowledge.IKnowledgeBaseService, DeskPilot.Server.Services.Knowledge.KnowledgeBaseService>();
+builder.Services.AddScoped<IAiAgentService, GeminiAiAgentService>();
 
 // 4. Đăng ký dịch vụ SignalR và cấu hình CORS
 // Admin/Client là ứng dụng desktop (không gửi Origin) nên CORS chỉ cần cho các origin web được khai báo.
@@ -53,10 +75,20 @@ builder.Services.AddCors(options =>
 {
     options.AddDefaultPolicy(policy =>
     {
-        policy.WithOrigins(allowedOrigins)
-              .AllowAnyHeader()
-              .AllowAnyMethod()
-              .AllowCredentials();
+        if (allowedOrigins.Length > 0)
+        {
+            policy.WithOrigins(allowedOrigins)
+                  .AllowAnyHeader()
+                  .AllowAnyMethod()
+                  .AllowCredentials();
+        }
+        else
+        {
+            policy.SetIsOriginAllowed(_ => true)
+                  .AllowAnyHeader()
+                  .AllowAnyMethod()
+                  .AllowCredentials();
+        }
     });
 });
 
@@ -78,6 +110,7 @@ if (app.Configuration.GetValue("Database:MigrateOnStartup", app.Environment.IsDe
 
 // 8. Kích hoạt Middleware, CORS, xác thực API key và định tuyến
 const string HubPath = "/supportHub";
+app.UseRouting();
 app.UseCors();
 app.UseApiKeyProtection(HubPath);
 app.MapControllers();

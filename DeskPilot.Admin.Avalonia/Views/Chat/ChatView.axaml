@@ -1,0 +1,196 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:DeskPilot.Admin.Avalonia.ViewModels"
+             xmlns:dto="using:DeskPilot.Shared.DTO"
+             xmlns:helpers="using:DeskPilot.Admin.Avalonia.Helpers"
+             mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="700"
+             x:Class="DeskPilot.Admin.Avalonia.Views.ChatView"
+             x:DataType="vm:DashboardViewModel">
+
+    <Grid ColumnDefinitions="320,16,*">
+        <!-- ================= LEFT: CONVERSATION LIST ================= -->
+        <Border Grid.Column="0" Classes="card" Padding="0" ClipToBounds="True">
+            <Grid RowDefinitions="Auto,Auto,*">
+                <!-- Header -->
+                <Border Grid.Row="0" Padding="18,16,14,12">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
+                            <Border Width="30" Height="30" CornerRadius="9" Background="{StaticResource BrandTint}">
+                                <PathIcon Data="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z"
+                                          Foreground="{StaticResource BrandPrimary}" Width="14" Height="14"/>
+                            </Border>
+                            <TextBlock Text="Hộp thoại IT" FontSize="15" FontWeight="Bold" Foreground="{StaticResource InkPrimary}" VerticalAlignment="Center"/>
+                        </StackPanel>
+
+                        <Button DockPanel.Dock="Right" Classes="btnIcon" Width="32" Height="32"
+                                Click="BtnRefreshConversations_Click" ToolTip.Tip="Làm mới danh sách hội thoại">
+                            <PathIcon Data="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"
+                                      Width="14" Height="14"/>
+                        </Button>
+                    </DockPanel>
+                </Border>
+
+                <!-- Search -->
+                <Border Grid.Row="1" Classes="searchPill" Margin="14,0,14,12">
+                    <Grid ColumnDefinitions="Auto,*">
+                        <PathIcon Grid.Column="0" Data="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"
+                                  Width="13" Height="13" Foreground="{StaticResource InkMuted}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                        <TextBox x:Name="TxtSearchConv" Grid.Column="1" Classes="searchInput"
+                                 FontSize="12.5" VerticalContentAlignment="Center"
+                                 PlaceholderText="Tìm theo tên máy, nhân viên..."/>
+                    </Grid>
+                </Border>
+
+                <!-- Conversations -->
+                <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="10,0,10,12">
+                    <ItemsControl x:Name="ConversationsItemsControl" ItemsSource="{Binding ChatConversations}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="dto:ChatConversationDto">
+                                <Button Background="Transparent" BorderThickness="0" Cursor="Hand"
+                                        HorizontalContentAlignment="Stretch" Padding="10,9" Margin="0,0,0,3"
+                                        CornerRadius="10" Click="ConversationItem_Click" Tag="{Binding MachineName}">
+                                    <Grid ColumnDefinitions="Auto,*,Auto">
+                                        <Grid Grid.Column="0" Margin="0,0,11,0" VerticalAlignment="Center">
+                                            <Border Width="38" Height="38" CornerRadius="10" Background="{StaticResource SurfaceMutedBg}">
+                                                <PathIcon Data="M21 2H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h7l-2 3v1h8v-1l-2-3h7c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 12H3V4h18v10z"
+                                                          Width="15" Height="15" Foreground="{StaticResource InkSecondary}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <Border Width="10" Height="10" CornerRadius="5" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                                    Margin="0,0,-2,-2" BorderBrush="#FFFFFF" BorderThickness="1.5"
+                                                    Background="Transparent">
+                                                <Ellipse Width="7" Height="7" Fill="{StaticResource SuccessPrimary}" IsVisible="{Binding IsOnline}"/>
+                                            </Border>
+                                        </Grid>
+
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding MachineName}" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource InkPrimary}"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding UserName, TargetNullValue='Nhân viên'}" FontSize="11" Foreground="{StaticResource InkTertiary}"/>
+                                            <TextBlock Text="{Binding LastMessage}" FontSize="11" Foreground="{StaticResource InkMuted}" Margin="0,2,0,0"
+                                                       TextTrimming="CharacterEllipsis" MaxWidth="165"/>
+                                        </StackPanel>
+
+                                        <StackPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" Spacing="4">
+                                            <TextBlock Text="{Binding TimeDisplay}" FontSize="10" Foreground="{StaticResource InkMuted}" HorizontalAlignment="Right"/>
+                                            <Border Background="{StaticResource DangerPrimary}" CornerRadius="9" Padding="6,1.5" HorizontalAlignment="Right"
+                                                    IsVisible="{Binding HasUnread}">
+                                                <TextBlock Text="{Binding UnreadCount}" Foreground="White" FontSize="9.5" FontWeight="Bold"/>
+                                            </Border>
+                                        </StackPanel>
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Grid>
+        </Border>
+
+        <!-- ================= RIGHT: CHAT THREAD ================= -->
+        <Border Grid.Column="2" Classes="card" Padding="0" ClipToBounds="True">
+            <Grid>
+                <!-- Empty State -->
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12"
+                            IsVisible="{Binding SelectedConversation, Converter={x:Static ObjectConverters.IsNull}}">
+                    <Border Width="56" Height="56" CornerRadius="16" Background="{StaticResource BrandTint}" HorizontalAlignment="Center">
+                        <PathIcon Data="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z"
+                                  Width="24" Height="24" Foreground="{StaticResource BrandPrimary}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Text="Chọn một máy trạm để bắt đầu trò chuyện" FontSize="16" FontWeight="Bold" Foreground="{StaticResource InkPrimary}" TextAlignment="Center"/>
+                    <TextBlock Text="Hỗ trợ nhân viên từ xa theo thời gian thực qua kênh liên lạc SignalR bảo mật."
+                               FontSize="12.5" Foreground="{StaticResource InkTertiary}" TextAlignment="Center"/>
+                </StackPanel>
+
+                <!-- Active Thread -->
+                <Grid RowDefinitions="62,*,Auto"
+                      IsVisible="{Binding SelectedConversation, Converter={x:Static ObjectConverters.IsNotNull}}">
+
+                    <!-- Thread Header -->
+                    <Border Grid.Row="0" Background="{StaticResource SurfaceBg}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="0,0,0,1" Padding="20,10">
+                        <DockPanel LastChildFill="True">
+                            <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding SelectedConversation.MachineName}" FontSize="15" FontWeight="Bold" Foreground="{StaticResource InkPrimary}"/>
+                                    <Border Background="{StaticResource SuccessTint}" BorderBrush="{StaticResource SuccessBorder}" BorderThickness="1" CornerRadius="8" Padding="8,2"
+                                            IsVisible="{Binding SelectedConversation.IsOnline}">
+                                        <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                            <Ellipse Width="6" Height="6" Fill="{StaticResource SuccessPrimary}" VerticalAlignment="Center"/>
+                                            <TextBlock Text="Đang trực tuyến" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource SuccessPrimary}"/>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                                <TextBlock Text="{Binding SelectedConversation.UserName, StringFormat='{}Người dùng: {0}'}"
+                                           FontSize="11.5" Foreground="{StaticResource InkTertiary}" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Messages Canvas -->
+                    <ScrollViewer x:Name="AdminChatScrollViewer" Grid.Row="1" Background="{StaticResource SurfaceSubtleBg}"
+                                  Padding="20,16" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding CurrentChatMessages}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="dto:ChatMessageDto">
+                                    <Grid Margin="0,4">
+                                        <!-- Admin message -->
+                                        <Border CornerRadius="14,14,3,14" Background="{StaticResource BrandPrimary}" Padding="14,10"
+                                                MaxWidth="500" HorizontalAlignment="Right"
+                                                IsVisible="{Binding IsFromAdmin}">
+                                            <StackPanel Spacing="6">
+                                                <Border MaxWidth="360" MaxHeight="240" CornerRadius="9" ClipToBounds="True"
+                                                        IsVisible="{Binding HasImage}"
+                                                        Cursor="Hand" PointerPressed="ChatImage_PointerPressed" Tag="{Binding ImageUrl}">
+                                                    <Image helpers:ImageHelper.SourceUrl="{Binding ImageUrl}" Stretch="Uniform"
+                                                           ToolTip.Tip="Bấm để xem ảnh phóng to"/>
+                                                </Border>
+                                                <TextBlock Text="{Binding Message}" Foreground="#FFFFFF" FontSize="13" TextWrapping="Wrap"
+                                                           IsVisible="{Binding HasTextMessage}"/>
+                                                <TextBlock Text="{Binding TimeDisplay}" Foreground="#BFDBFE" FontSize="10" HorizontalAlignment="Right"/>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <!-- Client message -->
+                                        <Border CornerRadius="14,14,14,3" Background="{StaticResource SurfaceBg}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1"
+                                                Padding="14,10" MaxWidth="500" HorizontalAlignment="Left"
+                                                IsVisible="{Binding !IsFromAdmin}">
+                                            <StackPanel Spacing="6">
+                                                <Border MaxWidth="360" MaxHeight="240" CornerRadius="9" ClipToBounds="True"
+                                                        IsVisible="{Binding HasImage}"
+                                                        Cursor="Hand" PointerPressed="ChatImage_PointerPressed" Tag="{Binding ImageUrl}">
+                                                    <Image helpers:ImageHelper.SourceUrl="{Binding ImageUrl}" Stretch="Uniform"
+                                                           ToolTip.Tip="Bấm để xem ảnh phóng to"/>
+                                                </Border>
+                                                <TextBlock Text="{Binding Message}" Foreground="{StaticResource InkPrimary}" FontSize="13" TextWrapping="Wrap"
+                                                           IsVisible="{Binding HasTextMessage}"/>
+                                                <TextBlock Text="{Binding TimeDisplay}" Foreground="{StaticResource InkMuted}" FontSize="10" HorizontalAlignment="Right"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+
+                    <!-- Composer -->
+                    <Border Grid.Row="2" Background="{StaticResource SurfaceBg}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="0,1,0,0" Padding="16,12">
+                        <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <TextBox x:Name="TxtAdminChatInput" Grid.Column="0" Height="40"
+                                     PlaceholderText="Nhập nội dung phản hồi cho nhân viên..."
+                                     FontSize="12.5" VerticalContentAlignment="Center"
+                                     KeyDown="TxtAdminChatInput_KeyDown" Margin="0,0,10,0"/>
+                            <Button Grid.Column="1" Classes="btnPrimary" Height="40" Padding="18,0"
+                                    Click="BtnSendAdminMessage_Click">
+                                <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                                    <PathIcon Data="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" Width="13" Height="13" Foreground="White"/>
+                                    <TextBlock Text="Gửi" Foreground="White" FontWeight="SemiBold"/>
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

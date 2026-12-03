@@ -1,6 +1,7 @@
 using DeskPilot.Server.Data;
 using DeskPilot.Server.Models;
 using DeskPilot.Server.Models.Enums;
+using DeskPilot.Server.Services.Common;
 using DeskPilot.Shared.DTO;
 using Microsoft.EntityFrameworkCore;
 
@@ -49,12 +50,12 @@ namespace DeskPilot.Server.Services
 
             if (!string.IsNullOrWhiteSpace(search))
             {
-                var s = search.Trim().ToLower();
+                var pattern = $"%{search.Trim()}%";
                 query = query.Where(m =>
-                    m.Title.ToLower().Contains(s) ||
-                    m.AssignedTechnician.ToLower().Contains(s) ||
-                    (m.ChecklistNotes != null && m.ChecklistNotes.ToLower().Contains(s)) ||
-                    (m.Device != null && (m.Device.DeviceCode.ToLower().Contains(s) || m.Device.Name.ToLower().Contains(s))));
+                    EF.Functions.ILike(m.Title, pattern) ||
+                    EF.Functions.ILike(m.AssignedTechnician, pattern) ||
+                    (m.ChecklistNotes != null && EF.Functions.ILike(m.ChecklistNotes, pattern)) ||
+                    (m.Device != null && (EF.Functions.ILike(m.Device.DeviceCode, pattern) || EF.Functions.ILike(m.Device.Name, pattern))));
             }
 
             if (isOverdue.HasValue && isOverdue.Value)
@@ -86,22 +87,20 @@ namespace DeskPilot.Server.Services
         public async Task<MaintenanceScheduleDto> CreateAsync(MaintenanceScheduleUpsertRequest request, CancellationToken ct = default)
         {
             var now = DateTime.UtcNow;
-            var freq = ParseEnum(request.Frequency, MaintenanceFrequency.Quarterly);
-            var scheduled = request.ScheduledDate.Kind == DateTimeKind.Unspecified 
-                ? DateTime.SpecifyKind(request.ScheduledDate, DateTimeKind.Utc) 
-                : request.ScheduledDate.ToUniversalTime();
+            var freq = EnumParser.ParseOrDefault(request.Frequency, MaintenanceFrequency.Quarterly);
+            var scheduled = request.ScheduledDate.EnsureUtc();
 
             var schedule = new MaintenanceSchedule
             {
                 Title = request.Title.Trim(),
                 DeviceId = request.DeviceId,
                 Department = request.Department?.Trim(),
-                MaintenanceType = ParseEnum(request.MaintenanceType, MaintenanceType.FullInspection),
+                MaintenanceType = EnumParser.ParseOrDefault(request.MaintenanceType, MaintenanceType.FullInspection),
                 Frequency = freq,
                 ScheduledDate = scheduled,
                 NextDueDate = scheduled,
                 AssignedTechnician = string.IsNullOrWhiteSpace(request.AssignedTechnician) ? "IT Support" : request.AssignedTechnician.Trim(),
-                Status = ParseEnum(request.Status, MaintenanceStatus.Planned),
+                Status = EnumParser.ParseOrDefault(request.Status, MaintenanceStatus.Planned),
                 ChecklistNotes = request.ChecklistNotes?.Trim(),
                 CreatedAt = now,
                 UpdatedAt = now
@@ -129,18 +128,16 @@ namespace DeskPilot.Server.Services
 
             if (schedule == null) return null;
 
-            var scheduled = request.ScheduledDate.Kind == DateTimeKind.Unspecified 
-                ? DateTime.SpecifyKind(request.ScheduledDate, DateTimeKind.Utc) 
-                : request.ScheduledDate.ToUniversalTime();
+            var scheduled = request.ScheduledDate.EnsureUtc();
 
             schedule.Title = request.Title.Trim();
             schedule.DeviceId = request.DeviceId;
             schedule.Department = request.Department?.Trim();
-            schedule.MaintenanceType = ParseEnum(request.MaintenanceType, MaintenanceType.FullInspection);
-            schedule.Frequency = ParseEnum(request.Frequency, MaintenanceFrequency.Quarterly);
+            schedule.MaintenanceType = EnumParser.ParseOrDefault(request.MaintenanceType, MaintenanceType.FullInspection);
+            schedule.Frequency = EnumParser.ParseOrDefault(request.Frequency, MaintenanceFrequency.Quarterly);
             schedule.ScheduledDate = scheduled;
             schedule.AssignedTechnician = string.IsNullOrWhiteSpace(request.AssignedTechnician) ? "IT Support" : request.AssignedTechnician.Trim();
-            schedule.Status = ParseEnum(request.Status, MaintenanceStatus.Planned);
+            schedule.Status = EnumParser.ParseOrDefault(request.Status, MaintenanceStatus.Planned);
             schedule.ChecklistNotes = request.ChecklistNotes?.Trim();
             schedule.UpdatedAt = DateTime.UtcNow;
 
@@ -159,9 +156,7 @@ namespace DeskPilot.Server.Services
 
             if (schedule == null) return null;
 
-            var performedAt = request.PerformedDate.Kind == DateTimeKind.Unspecified
-                ? DateTime.SpecifyKind(request.PerformedDate, DateTimeKind.Utc)
-                : request.PerformedDate.ToUniversalTime();
+            var performedAt = request.PerformedDate.EnsureUtc();
 
             schedule.Status = MaintenanceStatus.Completed;
             schedule.LastPerformedDate = performedAt;
@@ -207,12 +202,6 @@ namespace DeskPilot.Server.Services
             MaintenanceFrequency.Annually => baseDate.AddYears(1),
             _ => baseDate
         };
-
-        private static TEnum ParseEnum<TEnum>(string? value, TEnum defaultValue) where TEnum : struct
-        {
-            if (string.IsNullOrWhiteSpace(value)) return defaultValue;
-            return Enum.TryParse<TEnum>(value, true, out var result) ? result : defaultValue;
-        }
 
         private static MaintenanceScheduleDto ToDto(MaintenanceSchedule m) => new()
         {

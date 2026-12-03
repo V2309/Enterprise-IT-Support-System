@@ -1,0 +1,17 @@
+<UserControl x:Class="DeskPilot.Client.Views.Controls.CircularGaugeControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel HorizontalAlignment="Center">
+        <Grid Width="76" Height="76" HorizontalAlignment="Center">
+            <Ellipse Width="58" Height="58" Fill="{StaticResource SurfaceBg}"/>
+            <Ellipse Width="64" Height="64" Stroke="{StaticResource Slate200}" StrokeThickness="6"/>
+            <Path x:Name="ArcPath"
+                  StrokeThickness="6"
+                  StrokeStartLineCap="Round"
+                  StrokeEndLineCap="Round"/>
+            <TextBlock x:Name="TxtPercent" Text="0%" Style="{StaticResource GaugePercent}"/>
+        </Grid>
+        <TextBlock x:Name="TxtLabel" Text="Metric" Style="{StaticResource GaugeLabel}" Margin="0,6,0,1"/>
+        <TextBlock x:Name="TxtDetail" Text="" Style="{StaticResource GaugeDetail}"/>
+    </StackPanel>
+</UserControl>

@@ -13,57 +13,43 @@
         <!-- Header -->
         <DockPanel Grid.Row="0" Margin="0,0,0,16">
             <StackPanel DockPanel.Dock="Left">
-                <TextBlock Text="Quản Lý Runbook &amp; Nhật Ký Thao Tác" FontSize="18" FontWeight="Bold" Foreground="#0f172a"/>
-                <TextBlock Text="Lịch sử can thiệp kỹ thuật tự động và các lệnh thực thi từ xa trên máy trạm" FontSize="12" Foreground="#64748b" Margin="0,2,0,0"/>
+                <TextBlock Text="Nhật Ký Thao Tác" FontSize="20" FontWeight="Bold" Foreground="#0f172a"/>
+                <TextBlock Text="Lịch sử lệnh thực thi và can thiệp kỹ thuật tự động trên máy trạm"
+                           FontSize="12.5" Foreground="#64748b" Margin="0,3,0,0"/>
             </StackPanel>
 
-            <Button Content="Làm mới lịch sử" Padding="14,6" Background="#eff6ff" Foreground="#2563eb" 
-                    BorderBrush="#bfdbfe" BorderThickness="1" FontWeight="SemiBold" FontSize="12"
-                    Cursor="Hand" DockPanel.Dock="Right" Click="BtnRefresh_Click">
-                <Button.Resources>
-                    <Style TargetType="Border">
-                        <Setter Property="CornerRadius" Value="7"/>
-                    </Style>
-                </Button.Resources>
-            </Button>
+            <Button Content="↻  Làm mới" Style="{StaticResource BtnTinted}"
+                    Click="BtnRefresh_Click" Padding="14,7"
+                    DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center"/>
         </DockPanel>
 
         <!-- Bảng danh sách log -->
-        <Border Grid.Row="1" Background="#ffffff" CornerRadius="14" BorderBrush="#e2e8f0" BorderThickness="1" Padding="16">
+        <Border Grid.Row="1" Background="#ffffff" CornerRadius="12" BorderBrush="#e8edf5" BorderThickness="1" Padding="0">
             <Border.Effect>
-                <DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.04" Color="#0f172a" Direction="270"/>
+                <DropShadowEffect BlurRadius="16" ShadowDepth="3" Opacity="0.06" Color="#0f172a" Direction="270"/>
             </Border.Effect>
 
-            <DataGrid ItemsSource="{Binding ActionLogs}" AutoGenerateColumns="False" 
-                      CanUserAddRows="False" IsReadOnly="True" Background="Transparent" 
-                      BorderThickness="0" GridLinesVisibility="Horizontal" HeadersVisibility="Column"
-                      HorizontalGridLinesBrush="#f1f5f9" RowBackground="#ffffff"
-                      AlternatingRowBackground="#fafafa" RowHeight="38">
-                <DataGrid.ColumnHeaderStyle>
-                    <Style TargetType="DataGridColumnHeader">
-                        <Setter Property="Background" Value="#f8fafc"/>
-                        <Setter Property="Foreground" Value="#475569"/>
-                        <Setter Property="FontWeight" Value="SemiBold"/>
-                        <Setter Property="FontSize" Value="12"/>
-                        <Setter Property="Padding" Value="12,8"/>
-                        <Setter Property="BorderThickness" Value="0,0,0,1"/>
-                        <Setter Property="BorderBrush" Value="#e2e8f0"/>
-                    </Style>
-                </DataGrid.ColumnHeaderStyle>
-                <DataGrid.RowStyle>
-                    <Style TargetType="DataGridRow">
-                        <Style.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Background" Value="#eff6ff"/>
-                            </Trigger>
-                        </Style.Triggers>
-                    </Style>
-                </DataGrid.RowStyle>
+            <DataGrid Style="{StaticResource ModernDataGrid}" ItemsSource="{Binding ActionLogs}"
+                      AutoGenerateColumns="False"
+                      CanUserAddRows="False" IsReadOnly="True"
+                      Background="Transparent" BorderThickness="0">
 
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="Thời Gian Thực Thi" Binding="{Binding ExecutedAt, StringFormat='{}{0:HH:mm:ss dd/MM/yyyy}'}" Width="160"/>
                     <DataGridTextColumn Header="Máy Nhận Lệnh" Binding="{Binding TargetMachine}" Width="150"/>
-                    <DataGridTextColumn Header="Tên Lệnh / Runbook" Binding="{Binding CommandName}" Width="160"/>
+
+                    <DataGridTextColumn Header="Lệnh Thực Thi" Binding="{Binding CommandName}" Width="160">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="FontFamily" Value="Consolas, Cascadia Code, monospace"/>
+                                <Setter Property="FontSize"   Value="12"/>
+                                <Setter Property="Foreground" Value="#374151"/>
+                                <Setter Property="Background" Value="#f3f4f6"/>
+                                <Setter Property="Padding"    Value="4,2"/>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+
                     <DataGridTextColumn Header="Người Thực Hiện" Binding="{Binding ExecutedBy}" Width="*"/>
                 </DataGrid.Columns>
             </DataGrid>

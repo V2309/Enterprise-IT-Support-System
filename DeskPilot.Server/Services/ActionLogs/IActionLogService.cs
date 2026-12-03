@@ -11,3 +11,4 @@ namespace DeskPilot.Server.Services
         Task<List<ActionLogDto>> GetRecentAsync(int count = 20, CancellationToken ct = default);
     }
 }
+

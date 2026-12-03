@@ -1,0 +1,490 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Styles.Resources>
+        <!-- ============================================================ -->
+        <!-- DESKPILOT MODERN DESIGN SYSTEM v4 (Unified Light SaaS)       -->
+        <!-- Palette: Cool Slate Canvas + Pure White Elevated Surfaces    -->
+        <!-- Accent: Cobalt Blue (#2563EB) + Indigo AI (#4F46E5)          -->
+        <!-- ============================================================ -->
+
+        <!-- Surfaces -->
+        <SolidColorBrush x:Key="CanvasBg"         Color="#F4F6FA"/>
+        <SolidColorBrush x:Key="SurfaceBg"        Color="#FFFFFF"/>
+        <SolidColorBrush x:Key="SurfaceSubtleBg"  Color="#F8FAFC"/>
+        <SolidColorBrush x:Key="SurfaceMutedBg"   Color="#F1F5F9"/>
+        <SolidColorBrush x:Key="SurfaceHoverBg"   Color="#F8FAFC"/>
+
+        <!-- Borders -->
+        <SolidColorBrush x:Key="BorderHairline"   Color="#EDF2F7"/>
+        <SolidColorBrush x:Key="BorderSubtle"     Color="#E2E8F0"/>
+        <SolidColorBrush x:Key="BorderStrong"     Color="#CBD5E1"/>
+
+        <!-- Text / Ink -->
+        <SolidColorBrush x:Key="InkPrimary"       Color="#0F172A"/>
+        <SolidColorBrush x:Key="InkSecondary"     Color="#334155"/>
+        <SolidColorBrush x:Key="InkTertiary"      Color="#64748B"/>
+        <SolidColorBrush x:Key="InkMuted"         Color="#94A3B8"/>
+
+        <!-- Brand (Cobalt Blue) -->
+        <SolidColorBrush x:Key="BrandPrimary"     Color="#2563EB"/>
+        <SolidColorBrush x:Key="BrandHover"       Color="#1D4ED8"/>
+        <SolidColorBrush x:Key="BrandPressed"     Color="#1E40AF"/>
+        <SolidColorBrush x:Key="BrandTint"        Color="#EFF6FF"/>
+        <SolidColorBrush x:Key="BrandTintHover"   Color="#DBEAFE"/>
+        <SolidColorBrush x:Key="BrandTintBorder"  Color="#BFDBFE"/>
+
+        <!-- AI Accent (Indigo) -->
+        <SolidColorBrush x:Key="AiPrimary"        Color="#4F46E5"/>
+        <SolidColorBrush x:Key="AiHover"          Color="#4338CA"/>
+        <SolidColorBrush x:Key="AiTint"           Color="#EEF2FF"/>
+        <SolidColorBrush x:Key="AiTintBorder"     Color="#C7D2FE"/>
+
+        <!-- Semantic -->
+        <SolidColorBrush x:Key="SuccessPrimary"   Color="#16A34A"/>
+        <SolidColorBrush x:Key="SuccessHover"     Color="#15803D"/>
+        <SolidColorBrush x:Key="SuccessTint"      Color="#ECFDF5"/>
+        <SolidColorBrush x:Key="SuccessBorder"    Color="#A7F3D0"/>
+
+        <SolidColorBrush x:Key="WarningPrimary"   Color="#D97706"/>
+        <SolidColorBrush x:Key="WarningTint"      Color="#FFFBEB"/>
+        <SolidColorBrush x:Key="WarningBorder"    Color="#FDE68A"/>
+
+        <SolidColorBrush x:Key="DangerPrimary"    Color="#DC2626"/>
+        <SolidColorBrush x:Key="DangerHover"      Color="#B91C1C"/>
+        <SolidColorBrush x:Key="DangerTint"       Color="#FEF2F2"/>
+        <SolidColorBrush x:Key="DangerBorder"     Color="#FECACA"/>
+
+        <SolidColorBrush x:Key="VioletPrimary"    Color="#7C3AED"/>
+        <SolidColorBrush x:Key="VioletTint"       Color="#F5F3FF"/>
+
+        <!-- Typography -->
+        <FontFamily x:Key="AppFontFamily">Inter, Segoe UI Variable Text, Segoe UI, sans-serif</FontFamily>
+        <FontFamily x:Key="MonoFontFamily">Cascadia Code, Consolas, Courier New, monospace</FontFamily>
+    </Styles.Resources>
+
+    <!-- Global Font -->
+    <Style Selector="Window">
+        <Setter Property="FontFamily" Value="{StaticResource AppFontFamily}"/>
+        <Setter Property="Foreground" Value="{StaticResource InkPrimary}"/>
+    </Style>
+    <Style Selector="UserControl">
+        <Setter Property="FontFamily" Value="{StaticResource AppFontFamily}"/>
+    </Style>
+
+    <!-- ============================================================ -->
+    <!-- TYPOGRAPHY CLASSES                                           -->
+    <!-- ============================================================ -->
+    <Style Selector="TextBlock.pageTitle">
+        <Setter Property="FontSize" Value="21"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="Foreground" Value="{StaticResource InkPrimary}"/>
+        <Setter Property="LetterSpacing" Value="-0.3"/>
+    </Style>
+    <Style Selector="TextBlock.pageSubtitle">
+        <Setter Property="FontSize" Value="12.5"/>
+        <Setter Property="Foreground" Value="{StaticResource InkTertiary}"/>
+        <Setter Property="Margin" Value="0,3,0,0"/>
+    </Style>
+    <Style Selector="TextBlock.sectionTitle">
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="{StaticResource InkPrimary}"/>
+    </Style>
+    <Style Selector="TextBlock.tableHeaderText">
+        <Setter Property="FontSize" Value="10.5"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="Foreground" Value="{StaticResource InkTertiary}"/>
+        <Setter Property="LetterSpacing" Value="0.5"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="TextBlock.fieldLabel">
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="{StaticResource InkSecondary}"/>
+        <Setter Property="Margin" Value="0,0,0,5"/>
+    </Style>
+    <Style Selector="TextBlock.sidebarGroupLabel">
+        <Setter Property="FontSize" Value="10"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="Foreground" Value="{StaticResource InkMuted}"/>
+        <Setter Property="LetterSpacing" Value="0.8"/>
+        <Setter Property="Margin" Value="12,10,0,6"/>
+    </Style>
+    <Style Selector="TextBlock.kpiValue">
+        <Setter Property="FontSize" Value="24"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="Foreground" Value="{StaticResource InkPrimary}"/>
+        <Setter Property="LetterSpacing" Value="-0.5"/>
+    </Style>
+    <Style Selector="TextBlock.kpiLabel">
+        <Setter Property="FontSize" Value="11.5"/>
+        <Setter Property="FontWeight" Value="Medium"/>
+        <Setter Property="Foreground" Value="{StaticResource InkTertiary}"/>
+    </Style>
+
+    <!-- ============================================================ -->
+    <!-- SURFACE & CARD CLASSES                                       -->
+    <!-- ============================================================ -->
+    <Style Selector="Border.card">
+        <Setter Property="Background" Value="{StaticResource SurfaceBg}"/>
+        <Setter Property="CornerRadius" Value="14"/>
+        <Setter Property="BorderBrush" Value="{StaticResource BorderSubtle}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="BoxShadow" Value="0 1 3 0 #0A0F172A, 0 4 14 0 #080F172A"/>
+    </Style>
+
+    <Style Selector="Border.kpiCard">
+        <Setter Property="Background" Value="{StaticResource SurfaceBg}"/>
+        <Setter Property="CornerRadius" Value="14"/>
+        <Setter Property="BorderBrush" Value="{StaticResource BorderSubtle}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Padding" Value="18,16"/>
+        <Setter Property="BoxShadow" Value="0 1 2 0 #0A0F172A, 0 3 10 0 #060F172A"/>
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="BorderBrush" Duration="0:0:0.15"/>
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Border.kpiCard:pointerover">
+        <Setter Property="BorderBrush" Value="#CBD5E1"/>
+    </Style>
+
+    <Style Selector="Border.toolbar">
+        <Setter Property="Background" Value="{StaticResource SurfaceBg}"/>
+        <Setter Property="CornerRadius" Value="12"/>
+        <Setter Property="BorderBrush" Value="{StaticResource BorderSubtle}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Padding" Value="14,10"/>
+        <Setter Property="BoxShadow" Value="0 1 2 0 #080F172A"/>
+    </Style>
+
+    <Style Selector="Border.tableCard">
+        <Setter Property="Background" Value="{StaticResource SurfaceBg}"/>
+        <Setter Property="CornerRadius" Value="14"/>
+        <Setter Property="BorderBrush" Value="{StaticResource BorderSubtle}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="BoxShadow" Value="0 1 3 0 #0A0F172A, 0 6 18 0 #080F172A"/>
+        <Setter Property="ClipToBounds" Value="True"/>
+    </Style>
+
+    <Style Selector="Border.tableHeader">
+        <Setter Property="Background" Value="{StaticResource SurfaceSubtleBg}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource BorderSubtle}"/>
+        <Setter Property="BorderThickness" Value="0,0,0,1"/>
+        <Setter Property="Padding" Value="20,0"/>
+    </Style>
+
+    <Style Selector="Border.tableRow">
+        <Setter Property="Background" Value="{StaticResource SurfaceBg}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource BorderHairline}"/>
+        <Setter Property="BorderThickness" Value="0,0,0,1"/>
+        <Setter Property="Padding" Value="20,13"/>
+    </Style>
+    <Style Selector="Border.tableRow:pointerover">
+        <Setter Property="Background" Value="#F8FAFC"/>
+    </Style>
+
+    <Style Selector="Border.searchPill">
+        <Setter Property="Background" Value="{StaticResource SurfaceSubtleBg}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource BorderSubtle}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="Height" Value="36"/>
+        <Setter Property="Padding" Value="12,0"/>
+    </Style>
+    <Style Selector="Border.searchPill:focus-within">
+        <Setter Property="Background" Value="{StaticResource SurfaceBg}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource BrandPrimary}"/>
+    </Style>
+
+    <Style Selector="Border.modalCard">
+        <Setter Property="Background" Value="{StaticResource SurfaceBg}"/>
+        <Setter Property="CornerRadius" Value="16"/>
+        <Setter Property="BorderBrush" Value="{StaticResource BorderSubtle}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Padding" Value="28"/>
+        <Setter Property="BoxShadow" Value="0 20 50 0 #330F172A, 0 4 12 0 #140F172A"/>
+    </Style>
+
+    <!-- ============================================================ -->
+    <!-- BUTTON SYSTEM                                                -->
+    <!-- ============================================================ -->
+
+    <!-- Primary Button -->
+    <Style Selector="Button.btnPrimary">
+        <Setter Property="Background" Value="{StaticResource BrandPrimary}"/>
+        <Setter Property="Foreground" Value="#FFFFFF"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="FontSize" Value="12.5"/>
+        <Setter Property="CornerRadius" Value="9"/>
+        <Setter Property="Padding" Value="14,8"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Button.btnPrimary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource BrandHover}"/>
+        <Setter Property="Foreground" Value="#FFFFFF"/>
+    </Style>
+    <Style Selector="Button.btnPrimary:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource BrandPressed}"/>
+        <Setter Property="Foreground" Value="#FFFFFF"/>
+    </Style>
+
+    <!-- Ghost / Outline Button -->
+    <Style Selector="Button.btnGhost">
+        <Setter Property="Background" Value="{StaticResource SurfaceBg}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource BorderSubtle}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Foreground" Value="{StaticResource InkSecondary}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="FontSize" Value="12.5"/>
+        <Setter Property="CornerRadius" Value="9"/>
+        <Setter Property="Padding" Value="13,8"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Button.btnGhost:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource SurfaceSubtleBg}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource BorderStrong}"/>
+        <Setter Property="Foreground" Value="{StaticResource InkPrimary}"/>
+    </Style>
+    <Style Selector="Button.btnGhost:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource SurfaceMutedBg}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource BorderStrong}"/>
+        <Setter Property="Foreground" Value="{StaticResource InkPrimary}"/>
+    </Style>
+
+    <!-- Tinted Soft Cobalt Button -->
+    <Style Selector="Button.btnTinted">
+        <Setter Property="Background" Value="{StaticResource BrandTint}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource BrandTintBorder}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Foreground" Value="{StaticResource BrandPrimary}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="FontSize" Value="12.5"/>
+        <Setter Property="CornerRadius" Value="9"/>
+        <Setter Property="Padding" Value="13,8"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Button.btnTinted:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource BrandTintHover}"/>
+        <Setter Property="BorderBrush" Value="#93C5FD"/>
+        <Setter Property="Foreground" Value="{StaticResource BrandHover}"/>
+    </Style>
+    <Style Selector="Button.btnTinted:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#BFDBFE"/>
+        <Setter Property="Foreground" Value="{StaticResource BrandPressed}"/>
+    </Style>
+
+    <!-- AI Copilot Accent Button -->
+    <Style Selector="Button.btnAi">
+        <Setter Property="Background" Value="{StaticResource AiTint}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource AiTintBorder}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Foreground" Value="{StaticResource AiPrimary}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="Padding" Value="13,7"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Button.btnAi:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#E0E7FF"/>
+        <Setter Property="BorderBrush" Value="#A5B4FC"/>
+        <Setter Property="Foreground" Value="{StaticResource AiHover}"/>
+    </Style>
+    <Style Selector="Button.btnAi:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#C7D2FE"/>
+        <Setter Property="Foreground" Value="#3730A3"/>
+    </Style>
+
+    <!-- Danger Button -->
+    <Style Selector="Button.btnDanger">
+        <Setter Property="Background" Value="{StaticResource DangerPrimary}"/>
+        <Setter Property="Foreground" Value="#FFFFFF"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="FontSize" Value="12.5"/>
+        <Setter Property="CornerRadius" Value="9"/>
+        <Setter Property="Padding" Value="14,8"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Button.btnDanger:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource DangerHover}"/>
+        <Setter Property="Foreground" Value="#FFFFFF"/>
+    </Style>
+    <Style Selector="Button.btnDanger:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#991B1B"/>
+        <Setter Property="Foreground" Value="#FFFFFF"/>
+    </Style>
+
+    <!-- Success Button -->
+    <Style Selector="Button.btnSuccess">
+        <Setter Property="Background" Value="{StaticResource SuccessPrimary}"/>
+        <Setter Property="Foreground" Value="#FFFFFF"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="FontSize" Value="12.5"/>
+        <Setter Property="CornerRadius" Value="9"/>
+        <Setter Property="Padding" Value="14,8"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Button.btnSuccess:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource SuccessHover}"/>
+        <Setter Property="Foreground" Value="#FFFFFF"/>
+    </Style>
+    <Style Selector="Button.btnSuccess:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#166534"/>
+        <Setter Property="Foreground" Value="#FFFFFF"/>
+    </Style>
+
+    <!-- Subtle Icon Button -->
+    <Style Selector="Button.btnIcon">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="8"/>
+        <Setter Property="Padding" Value="7"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Foreground" Value="{StaticResource InkTertiary}"/>
+    </Style>
+    <Style Selector="Button.btnIcon:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource SurfaceMutedBg}"/>
+        <Setter Property="Foreground" Value="{StaticResource InkPrimary}"/>
+    </Style>
+
+    <!-- Quick Prompt Chip -->
+    <Style Selector="Button.btnChip">
+        <Setter Property="Background" Value="{StaticResource SurfaceBg}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource BorderSubtle}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Foreground" Value="{StaticResource InkSecondary}"/>
+        <Setter Property="FontSize" Value="11"/>
+        <Setter Property="FontWeight" Value="Medium"/>
+        <Setter Property="CornerRadius" Value="16"/>
+        <Setter Property="Padding" Value="11,5"/>
+        <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector="Button.btnChip:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource AiTint}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource AiTintBorder}"/>
+        <Setter Property="Foreground" Value="{StaticResource AiPrimary}"/>
+    </Style>
+
+    <!-- ============================================================ -->
+    <!-- INPUT CONTROLS (TextBox, ComboBox, CalendarDatePicker)       -->
+    <!-- ============================================================ -->
+    <Style Selector="TextBox">
+        <Setter Property="CornerRadius" Value="9"/>
+        <Setter Property="BorderBrush" Value="{StaticResource BorderSubtle}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Background" Value="{StaticResource SurfaceBg}"/>
+        <Setter Property="Foreground" Value="{StaticResource InkPrimary}"/>
+        <Setter Property="FontSize" Value="12.5"/>
+        <Setter Property="Padding" Value="11,7"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="TextBox.searchInput">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Padding" Value="2,0"/>
+        <Setter Property="MinHeight" Value="30"/>
+    </Style>
+    <Style Selector="TextBox.searchInput:focus /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+    </Style>
+    <Style Selector="TextBox.searchInput:pointerover /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+    </Style>
+
+    <Style Selector="ComboBox">
+        <Setter Property="CornerRadius" Value="9"/>
+        <Setter Property="BorderBrush" Value="{StaticResource BorderSubtle}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Background" Value="{StaticResource SurfaceBg}"/>
+        <Setter Property="Foreground" Value="{StaticResource InkPrimary}"/>
+        <Setter Property="FontSize" Value="12.5"/>
+        <Setter Property="Padding" Value="11,0,8,0"/>
+    </Style>
+
+    <Style Selector="CalendarDatePicker">
+        <Setter Property="CornerRadius" Value="9"/>
+        <Setter Property="BorderBrush" Value="{StaticResource BorderSubtle}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Background" Value="{StaticResource SurfaceBg}"/>
+        <Setter Property="FontSize" Value="12.5"/>
+    </Style>
+
+    <!-- ============================================================ -->
+    <!-- DATAGRID MODERN SAAS STYLING                                 -->
+    <!-- ============================================================ -->
+    <Style Selector="DataGrid">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="RowBackground" Value="#FFFFFF"/>
+        <Setter Property="HorizontalGridLinesBrush" Value="#F1F5F9"/>
+        <Setter Property="VerticalGridLinesBrush" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+    </Style>
+    <Style Selector="DataGridColumnHeader">
+        <Setter Property="Background" Value="#F8FAFC"/>
+        <Setter Property="Foreground" Value="#64748B"/>
+        <Setter Property="FontSize" Value="11"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="MinHeight" Value="42"/>
+        <Setter Property="Padding" Value="12,0"/>
+        <Setter Property="SeparatorBrush" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="#E2E8F0"/>
+        <Setter Property="BorderThickness" Value="0,0,0,1"/>
+    </Style>
+    <Style Selector="DataGridColumnHeader:nth-child(1)">
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="{TemplateBinding Background}"
+                        BorderBrush="#E2E8F0"
+                        BorderThickness="0,0,0,1">
+                    <ContentPresenter Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center"/>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="DataGridRow:pointerover /template/ Rectangle#BackgroundRectangle">
+        <Setter Property="Fill" Value="#F8FAFC"/>
+    </Style>
+    <Style Selector="DataGridRow:selected /template/ Rectangle#BackgroundRectangle">
+        <Setter Property="Fill" Value="#EFF6FF"/>
+    </Style>
+    <Style Selector="DataGridCell:focus /template/ Grid#FocusVisual">
+        <Setter Property="IsVisible" Value="False"/>
+    </Style>
+
+    <!-- Compact Checkbox for DataGrid & Table Rows -->
+    <Style Selector="CheckBox.gridCheck">
+        <Setter Property="MinWidth" Value="0"/>
+        <Setter Property="MinHeight" Value="0"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+
+    <!-- ProgressBar -->
+    <Style Selector="ProgressBar">
+        <Setter Property="MinWidth" Value="20"/>
+        <Setter Property="CornerRadius" Value="4"/>
+    </Style>
+</Styles>

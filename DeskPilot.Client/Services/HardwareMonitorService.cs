@@ -1,14 +1,26 @@
 using System;
+using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.ServiceProcess;
+using DeskPilot.Shared;
 using DeskPilot.Shared.DTO;
 
 namespace DeskPilot.Client.Services
 {
     public class HardwareMonitorService
     {
+        private const int MaxTopProcesses = 8;
+
         private static readonly string SystemDrive =
             Path.GetPathRoot(Environment.SystemDirectory) is { Length: > 0 } root ? root : "C:\\";
+
+        private ulong _prevIdleTime;
+        private ulong _prevKernelTime;
+        private ulong _prevUserTime;
+
+        private readonly Dictionary<int, (TimeSpan CpuTime, DateTime SampledAtUtc)> _prevProcessSamples = new();
 
         public MachineStatusDto GetCurrentStatus()
         {
@@ -34,8 +46,9 @@ namespace DeskPilot.Client.Services
                     status.DiskUsagePercent = total > 0 ? Math.Round((used / total) * 100, 0) : 0;
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                Debug.WriteLine($"[HardwareMonitor] Failed to read disk info: {ex.Message}");
                 status.FreeDiskSpaceGB = -1;
             }
 
@@ -50,7 +63,10 @@ namespace DeskPilot.Client.Services
                     status.UsedRamGB = Math.Round((memStatus.ullTotalPhys - memStatus.ullAvailPhys) / (1024.0 * 1024 * 1024), 1);
                 }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[HardwareMonitor] Failed to read memory status: {ex.Message}");
+            }
 
             // 3. Đo tải CPU
             status.CpuUsagePercent = GetCpuUsage();
@@ -61,17 +77,112 @@ namespace DeskPilot.Client.Services
                 using var spooler = new ServiceController("Spooler");
                 status.SpoolerStatus = spooler.Status.ToString();
             }
-            catch
+            catch (Exception ex)
             {
+                Debug.WriteLine($"[HardwareMonitor] Failed to query Spooler service: {ex.Message}");
                 status.SpoolerStatus = "Unknown";
             }
+
+            // 5. Thu thập danh sách Top tiến trình tiêu thụ CPU / RAM nhiều nhất
+            status.TopProcesses = GetTopProcesses();
 
             return status;
         }
 
-        private static ulong _prevIdleTime;
-        private static ulong _prevKernelTime;
-        private static ulong _prevUserTime;
+        private List<ProcessInfoDto> GetTopProcesses()
+        {
+            var results = new List<ProcessInfoDto>(64);
+            var nextSamples = new Dictionary<int, (TimeSpan CpuTime, DateTime SampledAtUtc)>();
+            var nowUtc = DateTime.UtcNow;
+            int coreCount = Math.Max(1, Environment.ProcessorCount);
+
+            Process[] processes;
+            try
+            {
+                processes = Process.GetProcesses();
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[HardwareMonitor] Failed to enumerate processes: {ex.Message}");
+                return results;
+            }
+
+            foreach (var proc in processes)
+            {
+                try
+                {
+                    int pid = proc.Id;
+                    if (pid <= 4) continue;
+
+                    string name = proc.ProcessName;
+                    if (string.IsNullOrWhiteSpace(name)) continue;
+
+                    double memoryMb = Math.Round(proc.WorkingSet64 / (1024.0 * 1024.0), 1);
+                    if (memoryMb < 5.0) continue;
+
+                    double cpuPercent = 0.0;
+                    try
+                    {
+                        var totalProcTime = proc.TotalProcessorTime;
+                        nextSamples[pid] = (totalProcTime, nowUtc);
+
+                        if (_prevProcessSamples.TryGetValue(pid, out var prev))
+                        {
+                            double elapsedMs = (nowUtc - prev.SampledAtUtc).TotalMilliseconds;
+                            double cpuDeltaMs = (totalProcTime - prev.CpuTime).TotalMilliseconds;
+                            if (elapsedMs > 100 && cpuDeltaMs >= 0)
+                            {
+                                cpuPercent = Math.Clamp(Math.Round((cpuDeltaMs / (elapsedMs * coreCount)) * 100.0, 1), 0.0, 100.0);
+                            }
+                        }
+                    }
+                    catch
+                    {
+                        // Một số tiến trình hệ thống không cho đọc TotalProcessorTime khi không chạy quyền Admin
+                    }
+
+                    string windowTitle = string.Empty;
+                    try
+                    {
+                        windowTitle = proc.MainWindowTitle ?? string.Empty;
+                        if (windowTitle.Length > 80) windowTitle = windowTitle[..80] + "…";
+                    }
+                    catch
+                    {
+                        // Bỏ qua nếu tiến trình vừa thoát
+                    }
+
+                    results.Add(new ProcessInfoDto
+                    {
+                        Pid = pid,
+                        Name = name,
+                        WindowTitle = windowTitle,
+                        CpuPercent = cpuPercent,
+                        MemoryMB = memoryMb,
+                        IsProtected = pid == Environment.ProcessId || RemoteCommands.IsProtectedProcessName(name)
+                    });
+                }
+                catch
+                {
+                    // Bỏ qua tiến trình đã kết thúc trong lúc quét
+                }
+                finally
+                {
+                    proc.Dispose();
+                }
+            }
+
+            _prevProcessSamples.Clear();
+            foreach (var kvp in nextSamples)
+            {
+                _prevProcessSamples[kvp.Key] = kvp.Value;
+            }
+
+            return results
+                .OrderByDescending(p => (p.CpuPercent * 15.0) + p.MemoryMB)
+                .Take(MaxTopProcesses)
+                .ToList();
+        }
 
         private double GetCpuUsage()
         {
@@ -105,7 +216,10 @@ namespace DeskPilot.Client.Services
                     _prevUserTime = currentUser;
                 }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[HardwareMonitor] Failed to sample CPU usage: {ex.Message}");
+            }
             return 0.0; // Lần đo đầu tiên chưa có mẫu trước đó để so sánh
         }
 

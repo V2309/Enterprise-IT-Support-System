@@ -24,6 +24,12 @@ namespace DeskPilot.Shared.DTO
         /// <summary>true = IT Admin gửi, false = nhân viên gửi</summary>
         public bool IsFromAdmin { get; set; }
 
+        /// <summary>true = AI Agent (DeskPilot AI) gửi</summary>
+        public bool IsFromAi { get; set; }
+
+        /// <summary>Lệnh Runbook AI đề xuất để nhân viên bấm chạy 1-click (nếu có)</summary>
+        public string? SuggestedCommand { get; set; }
+
         private DateTime _sentAt = DateTime.UtcNow;
 
         /// <summary>Thời gian gửi (tự chuyển UTC → Local khi hiển thị)</summary>
@@ -35,6 +41,12 @@ namespace DeskPilot.Shared.DTO
 
         /// <summary>Hiển thị giờ:phút cho UI</summary>
         public string TimeDisplay => SentAt.ToString("HH:mm");
+
+        /// <summary>Có hình ảnh đính kèm không</summary>
+        public bool HasImage => !string.IsNullOrWhiteSpace(ImageUrl);
+
+        /// <summary>Có hiển thị nội dung text không (ẩn nếu chỉ là placeholder [Hình ảnh])</summary>
+        public bool HasTextMessage => !string.IsNullOrWhiteSpace(Message) && !(HasImage && Message.Trim() == "[Hình ảnh]");
     }
 
     /// <summary>

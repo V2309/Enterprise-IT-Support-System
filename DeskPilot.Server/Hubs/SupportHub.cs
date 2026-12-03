@@ -1,10 +1,11 @@
 using DeskPilot.Server.Security;
 using DeskPilot.Server.Services;
+using DeskPilot.Server.Services.Agent;
+using DeskPilot.Server.Services.Chat;
 using DeskPilot.Shared;
 using DeskPilot.Shared.DTO;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Logging;
-using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -26,6 +27,9 @@ namespace DeskPilot.Server.Hubs
         private readonly ITicketService _ticketService;
         private readonly IActionLogService _actionLogService;
         private readonly IChatService _chatService;
+        private readonly ChatDispatchService _chatDispatch;
+        private readonly AiChatOrchestrator _aiOrchestrator;
+        private readonly AdminActionDispatcher _adminDispatcher;
         private readonly MachineStateCache _machineCache;
         private readonly ApiKeyValidator _apiKeyValidator;
         private readonly ILogger<SupportHub> _logger;
@@ -34,6 +38,9 @@ namespace DeskPilot.Server.Hubs
             ITicketService ticketService,
             IActionLogService actionLogService,
             IChatService chatService,
+            ChatDispatchService chatDispatch,
+            AiChatOrchestrator aiOrchestrator,
+            AdminActionDispatcher adminDispatcher,
             MachineStateCache machineCache,
             ApiKeyValidator apiKeyValidator,
             ILogger<SupportHub> logger)
@@ -41,6 +48,9 @@ namespace DeskPilot.Server.Hubs
             _ticketService = ticketService;
             _actionLogService = actionLogService;
             _chatService = chatService;
+            _chatDispatch = chatDispatch;
+            _aiOrchestrator = aiOrchestrator;
+            _adminDispatcher = adminDispatcher;
             _machineCache = machineCache;
             _apiKeyValidator = apiKeyValidator;
             _logger = logger;
@@ -125,27 +135,11 @@ namespace DeskPilot.Server.Hubs
         public async Task<ChatMessageDto> SendChatMessage(string senderName, string message, string? imageUrl = null)
         {
             var machineName = RequireAgent();
-            message = (message ?? string.Empty).Trim();
-            imageUrl = string.IsNullOrWhiteSpace(imageUrl) ? null : imageUrl.Trim();
+            var chatDto = await _chatDispatch.SendAndBroadcastAsync(
+                machineName, senderName, message, imageUrl, isFromAdmin: false);
 
-            if (string.IsNullOrEmpty(message) && string.IsNullOrEmpty(imageUrl))
-            {
-                throw new HubException("Nội dung tin nhắn hoặc hình ảnh không được để trống.");
-            }
-
-            if (string.IsNullOrEmpty(message) && !string.IsNullOrEmpty(imageUrl))
-            {
-                message = "[Hình ảnh]";
-            }
-
-            if (message.Length > MaxDescriptionLength) message = message[..MaxDescriptionLength];
-
-            senderName = string.IsNullOrWhiteSpace(senderName) ? "Nhân viên" : senderName.Trim();
-
-            var chatDto = await _chatService.SaveMessageAsync(machineName, senderName, message, isFromAdmin: false, imageUrl);
-
-            await Clients.Group(AdminsGroup).SendAsync("ReceiveChatMessage", chatDto);
-            await Clients.Group(MachineGroup(machineName)).SendAsync("ReceiveChatMessage", chatDto);
+            // Kích hoạt AI L1 Support Agent chạy ngầm trả lời nhân viên (không chặn UI)
+            _aiOrchestrator.EnqueueReply(machineName, chatDto.SenderName, chatDto.Message, chatDto.ImageUrl);
 
             return chatDto;
         }
@@ -163,19 +157,7 @@ namespace DeskPilot.Server.Hubs
         public async Task SendCommandToClient(string targetMachineName, string commandName)
         {
             var operatorName = RequireAdmin();
-
-            var command = RemoteCommands.Normalize(commandName)
-                ?? throw new HubException($"Lệnh không hợp lệ: {commandName}");
-
-            if (string.IsNullOrWhiteSpace(targetMachineName) || !_machineCache.IsOnline(targetMachineName))
-            {
-                throw new HubException($"Máy {targetMachineName} đang offline, không thể gửi lệnh.");
-            }
-
-            var log = await _actionLogService.CreateAsync(targetMachineName, command, operatorName);
-
-            await Clients.Group(MachineGroup(targetMachineName)).SendAsync("ExecuteCommand", targetMachineName, command);
-            await Clients.Group(AdminsGroup).SendAsync("ReceiveNewActionLog", log);
+            await _adminDispatcher.SendCommandOrThrowAsync(targetMachineName, commandName, operatorName);
         }
 
         // 5. Lấy danh sách máy trạm (kể cả máy đang offline) cho Admin khi vừa mở ứng dụng
@@ -196,13 +178,7 @@ namespace DeskPilot.Server.Hubs
         public async Task ResolveTicket(int ticketId)
         {
             var operatorName = RequireAdmin();
-
-            var log = await _ticketService.ResolveAsync(ticketId, operatorName);
-            if (log != null)
-            {
-                await Clients.Group(AdminsGroup).SendAsync("TicketResolved", ticketId);
-                await Clients.Group(AdminsGroup).SendAsync("ReceiveNewActionLog", log);
-            }
+            await _adminDispatcher.ResolveTicketAsync(ticketId, operatorName);
         }
 
         // 8. Lấy danh sách 20 lệnh can thiệp gần nhất
@@ -216,29 +192,8 @@ namespace DeskPilot.Server.Hubs
         public async Task<ChatMessageDto> ReplyChatMessage(string targetMachineName, string message, string? imageUrl = null)
         {
             var operatorName = RequireAdmin();
-            if (string.IsNullOrWhiteSpace(targetMachineName)) throw new HubException("Chưa chọn máy trạm để trả lời.");
-
-            message = (message ?? string.Empty).Trim();
-            imageUrl = string.IsNullOrWhiteSpace(imageUrl) ? null : imageUrl.Trim();
-
-            if (string.IsNullOrEmpty(message) && string.IsNullOrEmpty(imageUrl))
-            {
-                throw new HubException("Nội dung tin nhắn hoặc hình ảnh không được để trống.");
-            }
-
-            if (string.IsNullOrEmpty(message) && !string.IsNullOrEmpty(imageUrl))
-            {
-                message = "[Hình ảnh]";
-            }
-
-            if (message.Length > MaxDescriptionLength) message = message[..MaxDescriptionLength];
-
-            var chatDto = await _chatService.SaveMessageAsync(targetMachineName, operatorName, message, isFromAdmin: true, imageUrl);
-
-            await Clients.Group(MachineGroup(targetMachineName)).SendAsync("ReceiveChatMessage", chatDto);
-            await Clients.Group(AdminsGroup).SendAsync("ReceiveChatMessage", chatDto);
-
-            return chatDto;
+            return await _chatDispatch.SendAndBroadcastAsync(
+                targetMachineName, operatorName, message, imageUrl, isFromAdmin: true);
         }
 
         // 10. Admin lấy lịch sử chat của một máy trạm

@@ -1,0 +1,140 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DeskPilot.Admin.Avalonia.ViewModels"
+             xmlns:dto="using:DeskPilot.Shared.DTO"
+             x:Class="DeskPilot.Admin.Avalonia.Views.AiCopilot.AiCopilotDrawer"
+             x:DataType="vm:AiCopilotViewModel"
+             IsVisible="{Binding IsOpen}">
+    <Grid Background="#520F172A">
+        <Border Width="440" HorizontalAlignment="Right" Background="{StaticResource SurfaceBg}"
+                BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1,0,0,0"
+                BoxShadow="-12 0 36 0 #260F172A">
+            <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+                <!-- Header -->
+                <Border Grid.Row="0" Background="{StaticResource SurfaceBg}"
+                        BorderBrush="{StaticResource BorderSubtle}" BorderThickness="0,0,0,1" Padding="18,15">
+                    <DockPanel LastChildFill="False">
+                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                            <Border Width="34" Height="34" CornerRadius="10">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                                        <GradientStop Color="#4F46E5" Offset="0"/>
+                                        <GradientStop Color="#2563EB" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                                <PathIcon Data="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5z"
+                                          Width="16" Height="16" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="DeskPilot AI Copilot" FontSize="14.5" FontWeight="Bold" Foreground="{StaticResource InkPrimary}"/>
+                                <TextBlock Text="Truy vấn &amp; Ra lệnh bằng tiếng Việt" FontSize="11" Foreground="{StaticResource InkTertiary}"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <Button DockPanel.Dock="Right" HorizontalAlignment="Right" Click="BtnClose_Click"
+                                Classes="btnIcon" Width="32" Height="32">
+                            <PathIcon Data="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
+                                      Width="13" Height="13"/>
+                        </Button>
+                    </DockPanel>
+                </Border>
+
+                <!-- Mode Switch -->
+                <Border Grid.Row="1" Background="{StaticResource SurfaceSubtleBg}"
+                        BorderBrush="{StaticResource BorderSubtle}" BorderThickness="0,0,0,1" Padding="14,9">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <Button x:Name="BtnTabChat" Content="Trò chuyện" Click="BtnTabChat_Click"
+                                    Padding="12,5.5" CornerRadius="8" FontSize="12" FontWeight="SemiBold"
+                                    Background="{StaticResource AiTint}" Foreground="{StaticResource AiPrimary}"
+                                    BorderBrush="{StaticResource AiTintBorder}" BorderThickness="1" Cursor="Hand"/>
+                            <Button x:Name="BtnTabTraces" Content="Lịch sử Trace" Click="BtnTabTraces_Click"
+                                    Padding="12,5.5" CornerRadius="8" FontSize="12" FontWeight="SemiBold"
+                                    Background="{StaticResource SurfaceBg}" Foreground="{StaticResource InkSecondary}"
+                                    BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" Cursor="Hand"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" Content="↻ Làm mới" Click="BtnRefreshTraces_Click"
+                                IsVisible="{Binding IsTraceTabSelected}" Classes="btnGhost"
+                                Padding="9,5" CornerRadius="8" FontSize="11"/>
+                    </Grid>
+                </Border>
+
+                <!-- Quick Prompt Chips -->
+                <Border Grid.Row="2" IsVisible="{Binding IsChatTabSelected}"
+                        Background="{StaticResource SurfaceSubtleBg}"
+                        BorderBrush="{StaticResource BorderSubtle}" BorderThickness="0,0,0,1" Padding="14,10">
+                    <WrapPanel Orientation="Horizontal">
+                        <Button Classes="btnChip" Content="Máy nào sắp hết ổ C?"
+                                Tag="Có máy nào dung lượng trống ổ C dưới 20GB hoặc RAM/CPU cao không?"
+                                Click="BtnQuickPrompt_Click" Margin="0,0,6,6"/>
+                        <Button Classes="btnChip" Content="Tổng hợp Ticket mở"
+                                Tag="Tổng hợp danh sách các Ticket đang mở và đề xuất hướng xử lý."
+                                Click="BtnQuickPrompt_Click" Margin="0,0,6,6"/>
+                        <Button Classes="btnChip" Content="Bảo trì quá hạn"
+                                Tag="Kiểm tra các lịch bảo trì đang bị quá hạn."
+                                Click="BtnQuickPrompt_Click" Margin="0,0,0,6"/>
+                    </WrapPanel>
+                </Border>
+
+                <!-- Messages Stack -->
+                <ScrollViewer x:Name="MessagesScrollViewer" Grid.Row="3" IsVisible="{Binding IsChatTabSelected}"
+                              Background="{StaticResource SurfaceSubtleBg}" Padding="16,14">
+                    <StackPanel x:Name="MessagesStack" Spacing="10">
+                        <Border Background="{StaticResource SurfaceBg}" BorderBrush="{StaticResource BorderSubtle}"
+                                BorderThickness="1" CornerRadius="12" Padding="14,12">
+                            <TextBlock Text="Xin chào! Bạn có thể hỏi tình trạng dàn máy, ticket, lịch bảo trì hoặc ra lệnh từ xa (ví dụ: &quot;Chạy FlushDns cho PC-KETOAN-01&quot;)."
+                                       FontSize="12.5" Foreground="{StaticResource InkSecondary}" TextWrapping="Wrap"/>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- Trace History Panel -->
+                <ScrollViewer Grid.Row="3" IsVisible="{Binding IsTraceTabSelected}"
+                              Background="{StaticResource SurfaceSubtleBg}" Padding="14,12">
+                    <ItemsControl ItemsSource="{Binding Traces}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="dto:AiAgentTraceDto">
+                                <Border Background="{StaticResource SurfaceBg}" BorderBrush="{StaticResource BorderSubtle}"
+                                        BorderThickness="1" CornerRadius="11" Padding="12" Margin="0,0,0,8">
+                                    <StackPanel Spacing="4">
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Left" Text="{Binding AgentName}" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource InkPrimary}"/>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding CreatedAtFormatted}" FontSize="10.5" Foreground="{StaticResource InkMuted}"/>
+                                        </DockPanel>
+                                        <TextBlock FontSize="11" Foreground="{StaticResource InkSecondary}">
+                                            <Run Text="Actor: "/><Run Text="{Binding Actor}" FontWeight="SemiBold"/>
+                                            <Run Text=" • Trace: "/><Run Text="{Binding TraceId}"/>
+                                        </TextBlock>
+                                        <TextBlock FontSize="11" Foreground="{StaticResource InkTertiary}">
+                                            <Run Text="{Binding ModelUsed}"/>
+                                            <Run Text=" • "/><Run Text="{Binding TotalTokens}"/><Run Text=" tok"/>
+                                            <Run Text=" • "/><Run Text="{Binding LatencyMs}"/><Run Text=" ms"/>
+                                            <Run Text=" • Tools: "/><Run Text="{Binding ToolCallsCount}"/>
+                                            <Run Text=" • "/><Run Text="{Binding StatusBadge}" FontWeight="SemiBold"/>
+                                        </TextBlock>
+                                        <TextBlock Text="{Binding ErrorMessage}" IsVisible="{Binding !IsSuccess}"
+                                                   FontSize="10.5" Foreground="{StaticResource DangerPrimary}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+
+                <!-- Input Bar -->
+                <Border Grid.Row="4" IsVisible="{Binding IsChatTabSelected}"
+                        Background="{StaticResource SurfaceBg}" BorderBrush="{StaticResource BorderSubtle}"
+                        BorderThickness="0,1,0,0" Padding="14,12">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBox x:Name="TxtInput" Grid.Column="0" Height="40"
+                                 PlaceholderText="Nhập câu hỏi hoặc lệnh cho AI..."
+                                 KeyDown="TxtInput_KeyDown"/>
+                        <Button x:Name="BtnSend" Grid.Column="1" Margin="8,0,0,0" Height="40"
+                                Content="Gửi" Click="BtnSend_Click" IsEnabled="{Binding CanSend}"
+                                Background="{StaticResource AiPrimary}" Foreground="#FFFFFF" FontWeight="SemiBold"
+                                Padding="16,0" CornerRadius="9" BorderThickness="0" Cursor="Hand"/>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

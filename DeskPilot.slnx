@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="DeskPilot.Server/DeskPilot.Server.csproj" />
+  <Project Path="DeskPilot.Shared/DeskPilot.Shared.csproj" />
+  <Project Path="DeskPilot.Client/DeskPilot.Client.csproj" />
+  <Project Path="DeskPilot.Admin/DeskPilot.Admin.csproj" />
+  <Project Path="DeskPilot.Admin.Avalonia/DeskPilot.Admin.Avalonia.csproj" />
+</Solution>

@@ -1,0 +1,100 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="DeskPilot.Admin.Avalonia.Views.Devices.Dialogs.DeviceEditDialog">
+    <Border Width="580" Classes="modalCard" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel Spacing="14">
+            <DockPanel Margin="0,0,0,4">
+                <StackPanel DockPanel.Dock="Left">
+                    <TextBlock x:Name="TxtModalTitle" Text="Thêm Thiết Bị Mới"
+                               FontSize="17" FontWeight="Bold" Foreground="{StaticResource InkPrimary}"/>
+                    <TextBlock Text="Nhập thông tin chi tiết phần cứng và phân bổ phòng ban"
+                               FontSize="11.5" Foreground="{StaticResource InkTertiary}" Margin="0,2,0,0"/>
+                </StackPanel>
+                <Button DockPanel.Dock="Right" Classes="btnIcon" Width="30" Height="30"
+                        HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnCancel_Click">
+                    <PathIcon Data="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
+                              Width="12" Height="12"/>
+                </Button>
+            </DockPanel>
+
+            <Border Height="1" Background="{StaticResource BorderHairline}"/>
+
+            <Grid ColumnDefinitions="*,*">
+                <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                    <TextBlock Text="Mã thiết bị (*)" Classes="fieldLabel"/>
+                    <TextBox x:Name="ModalDeviceCode" PlaceholderText="VD: PC-KT-001" Height="38"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                    <TextBlock Text="Tên thiết bị (*)" Classes="fieldLabel"/>
+                    <TextBox x:Name="ModalName" PlaceholderText="VD: Dell OptiPlex 7090" Height="38"/>
+                </StackPanel>
+            </Grid>
+
+            <Grid ColumnDefinitions="*,*">
+                <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                    <TextBlock Text="Loại thiết bị" Classes="fieldLabel"/>
+                    <ComboBox x:Name="ModalType" Height="38" HorizontalAlignment="Stretch" SelectedIndex="0">
+                        <ComboBoxItem Content="Computer"/>
+                        <ComboBoxItem Content="Laptop"/>
+                        <ComboBoxItem Content="Printer"/>
+                        <ComboBoxItem Content="Monitor"/>
+                        <ComboBoxItem Content="NetworkDevice"/>
+                        <ComboBoxItem Content="Peripheral"/>
+                        <ComboBoxItem Content="Server"/>
+                        <ComboBoxItem Content="Other"/>
+                    </ComboBox>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                    <TextBlock Text="Phòng ban" Classes="fieldLabel"/>
+                    <ComboBox x:Name="ModalDepartment" Height="38" HorizontalAlignment="Stretch" SelectedIndex="0">
+                        <ComboBoxItem Content="Kế toán"/>
+                        <ComboBoxItem Content="Kinh doanh"/>
+                        <ComboBoxItem Content="Kỹ thuật"/>
+                        <ComboBoxItem Content="Nhân sự"/>
+                        <ComboBoxItem Content="Marketing"/>
+                        <ComboBoxItem Content="Ban giám đốc"/>
+                    </ComboBox>
+                </StackPanel>
+            </Grid>
+
+            <Grid ColumnDefinitions="*,*">
+                <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                    <TextBlock Text="Người sử dụng" Classes="fieldLabel"/>
+                    <TextBox x:Name="ModalAssignedTo" PlaceholderText="VD: Nguyễn Văn A" Height="38"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                    <TextBlock Text="Trạng thái" Classes="fieldLabel"/>
+                    <ComboBox x:Name="ModalStatus" Height="38" HorizontalAlignment="Stretch" SelectedIndex="0">
+                        <ComboBoxItem Content="InUse"/>
+                        <ComboBoxItem Content="InStock"/>
+                        <ComboBoxItem Content="Maintenance"/>
+                        <ComboBoxItem Content="Broken"/>
+                        <ComboBoxItem Content="Disposed"/>
+                    </ComboBox>
+                </StackPanel>
+            </Grid>
+
+            <Grid ColumnDefinitions="*,*">
+                <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                    <TextBlock Text="Số Serial" Classes="fieldLabel"/>
+                    <TextBox x:Name="ModalSerial" PlaceholderText="VD: CN0123456789" Height="38"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                    <TextBlock Text="Địa chỉ IP" Classes="fieldLabel"/>
+                    <TextBox x:Name="ModalIp" PlaceholderText="VD: 192.168.1.101" Height="38"/>
+                </StackPanel>
+            </Grid>
+
+            <StackPanel>
+                <TextBlock Text="Thông số kỹ thuật / Ghi chú" Classes="fieldLabel"/>
+                <TextBox x:Name="ModalSpecs" PlaceholderText="VD: Core i7 12700, 16GB RAM, 512GB SSD" Height="66"
+                         AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" Padding="11,9"/>
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" Margin="0,8,0,0">
+                <Button Classes="btnGhost" Content="Hủy" Click="BtnCancel_Click"/>
+                <Button Classes="btnPrimary" Content="Lưu thiết bị" Click="BtnSave_Click"/>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

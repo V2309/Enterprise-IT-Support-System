@@ -1,0 +1,109 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:dto="using:DeskPilot.Shared.DTO"
+             x:Class="DeskPilot.Admin.Avalonia.Views.Maintenance.Dialogs.MaintenanceEditDialog">
+    <Border Width="590" Classes="modalCard" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel Spacing="14">
+            <DockPanel Margin="0,0,0,4">
+                <StackPanel DockPanel.Dock="Left">
+                    <TextBlock x:Name="TxtModalTitle" Text="Lập Kế Hoạch Bảo Trì Mới"
+                               FontSize="17" FontWeight="Bold" Foreground="{StaticResource InkPrimary}"/>
+                    <TextBlock Text="Thiết lập lịch bảo dưỡng định kỳ, kỹ thuật viên và checklist kiểm tra"
+                               FontSize="11.5" Foreground="{StaticResource InkTertiary}" Margin="0,2,0,0"/>
+                </StackPanel>
+                <Button DockPanel.Dock="Right" Classes="btnIcon" Width="30" Height="30"
+                        HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnCancel_Click">
+                    <PathIcon Data="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
+                              Width="12" Height="12"/>
+                </Button>
+            </DockPanel>
+
+            <Border Height="1" Background="{StaticResource BorderHairline}"/>
+
+            <StackPanel>
+                <TextBlock Text="Tiêu đề kế hoạch (*)" Classes="fieldLabel"/>
+                <TextBox x:Name="ModalTitle" PlaceholderText="VD: Vệ sinh máy &amp; tra keo tản nhiệt phòng Kế toán" Height="38"/>
+            </StackPanel>
+
+            <Grid ColumnDefinitions="*,*">
+                <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                    <TextBlock Text="Thiết bị mục tiêu" Classes="fieldLabel"/>
+                    <ComboBox x:Name="ModalDevice" Height="38" HorizontalAlignment="Stretch">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate DataType="dto:DeviceDto">
+                                <TextBlock Text="{Binding DeviceCode, StringFormat='{}{0}'}"/>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                    <TextBlock Text="Phòng ban" Classes="fieldLabel"/>
+                    <ComboBox x:Name="ModalDepartment" Height="38" HorizontalAlignment="Stretch" SelectedIndex="0">
+                        <ComboBoxItem Content="Kế toán"/>
+                        <ComboBoxItem Content="Kinh doanh"/>
+                        <ComboBoxItem Content="Kỹ thuật"/>
+                        <ComboBoxItem Content="Nhân sự"/>
+                        <ComboBoxItem Content="Marketing"/>
+                        <ComboBoxItem Content="Ban giám đốc"/>
+                    </ComboBox>
+                </StackPanel>
+            </Grid>
+
+            <Grid ColumnDefinitions="*,*">
+                <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                    <TextBlock Text="Loại bảo trì" Classes="fieldLabel"/>
+                    <ComboBox x:Name="ModalType" Height="38" HorizontalAlignment="Stretch" SelectedIndex="0">
+                        <ComboBoxItem Content="Vệ sinh phần cứng" Tag="HardwareCleaning"/>
+                        <ComboBoxItem Content="Cập nhật phần mềm/OS" Tag="SoftwareUpdate"/>
+                        <ComboBoxItem Content="Kiểm tra toàn diện" Tag="FullInspection"/>
+                        <ComboBoxItem Content="Thay thế linh kiện" Tag="PartReplacement"/>
+                        <ComboBoxItem Content="Sao lưu dữ liệu" Tag="BackupVerification"/>
+                    </ComboBox>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                    <TextBlock Text="Chu kỳ định kỳ" Classes="fieldLabel"/>
+                    <ComboBox x:Name="ModalFrequency" Height="38" HorizontalAlignment="Stretch" SelectedIndex="2">
+                        <ComboBoxItem Content="Một lần duy nhất" Tag="OneTime"/>
+                        <ComboBoxItem Content="Hàng tháng" Tag="Monthly"/>
+                        <ComboBoxItem Content="Hàng quý (3 tháng)" Tag="Quarterly"/>
+                        <ComboBoxItem Content="Bán niên (6 tháng)" Tag="SemiAnnually"/>
+                        <ComboBoxItem Content="Hàng năm" Tag="Annually"/>
+                    </ComboBox>
+                </StackPanel>
+            </Grid>
+
+            <Grid ColumnDefinitions="*,*">
+                <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                    <TextBlock Text="Ngày dự kiến (dd/MM/yyyy)" Classes="fieldLabel"/>
+                    <CalendarDatePicker x:Name="ModalScheduledDate" Height="38" HorizontalAlignment="Stretch"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                    <TextBlock Text="Kỹ thuật viên phụ trách" Classes="fieldLabel"/>
+                    <TextBox x:Name="ModalTechnician" Text="IT Support" Height="38"/>
+                </StackPanel>
+            </Grid>
+
+            <StackPanel>
+                <TextBlock Text="Trạng thái" Classes="fieldLabel"/>
+                <ComboBox x:Name="ModalStatus" Height="38" HorizontalAlignment="Stretch" SelectedIndex="0">
+                    <ComboBoxItem Content="Lên kế hoạch" Tag="Planned"/>
+                    <ComboBoxItem Content="Đang tiến hành" Tag="InProgress"/>
+                    <ComboBoxItem Content="Đã hoàn tất" Tag="Completed"/>
+                    <ComboBoxItem Content="Quá hạn" Tag="Overdue"/>
+                    <ComboBoxItem Content="Đã hủy" Tag="Cancelled"/>
+                </ComboBox>
+            </StackPanel>
+
+            <StackPanel>
+                <TextBlock Text="Danh mục kiểm tra / Checklist" Classes="fieldLabel"/>
+                <TextBox x:Name="ModalChecklist" PlaceholderText="VD: Thổi bụi, bôi keo MX-4, cập nhật Windows..." Height="56"
+                         AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" Padding="11,9"/>
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" Margin="0,8,0,0">
+                <Button Classes="btnGhost" Content="Hủy" Click="BtnCancel_Click"/>
+                <Button Classes="btnPrimary" Content="Lưu kế hoạch" Click="BtnSave_Click"/>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

@@ -16,6 +16,8 @@ namespace DeskPilot.Server.Services
 
         Task<ToolDto> CreateAsync(ToolUpsertRequest request, CancellationToken ct = default);
 
+        Task<BulkImportResultDto> ImportAsync(List<ToolUpsertRequest> requests, CancellationToken ct = default);
+
         Task<ToolDto?> UpdateAsync(Guid id, ToolUpsertRequest request, CancellationToken ct = default);
 
         Task<bool> DeleteAsync(Guid id, CancellationToken ct = default);

@@ -39,6 +39,7 @@ namespace DeskPilot.Shared.DTO
         {
             "InUse" => "Đang sử dụng",
             "InStock" => "Trong kho",
+            "Borrowed" => "Đang cho mượn",
             "Maintenance" => "Bảo trì",
             "Broken" => "Hỏng hóc",
             "Disposed" => "Đã thanh lý",
@@ -49,6 +50,7 @@ namespace DeskPilot.Shared.DTO
         {
             "InUse" => "#ecfdf5",
             "InStock" => "#eff6ff",
+            "Borrowed" => "#f5f3ff",
             "Maintenance" => "#fffbeb",
             "Broken" => "#fef2f2",
             _ => "#f1f5f9"
@@ -58,6 +60,7 @@ namespace DeskPilot.Shared.DTO
         {
             "InUse" => "#059669",
             "InStock" => "#2563eb",
+            "Borrowed" => "#7c3aed",
             "Maintenance" => "#d97706",
             "Broken" => "#dc2626",
             _ => "#64748b"
@@ -67,6 +70,7 @@ namespace DeskPilot.Shared.DTO
         {
             "InUse" => "#a7f3d0",
             "InStock" => "#bfdbfe",
+            "Borrowed" => "#ddd6fe",
             "Maintenance" => "#fde68a",
             "Broken" => "#fecaca",
             _ => "#e2e8f0"
@@ -76,6 +80,7 @@ namespace DeskPilot.Shared.DTO
         {
             "InUse" => "#10b981",
             "InStock" => "#3b82f6",
+            "Borrowed" => "#8b5cf6",
             "Maintenance" => "#f59e0b",
             "Broken" => "#ef4444",
             _ => "#94a3b8"

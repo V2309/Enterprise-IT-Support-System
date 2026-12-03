@@ -1,0 +1,58 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="DeskPilot.Admin.Avalonia.Views.DeviceBorrow.Dialogs.DeviceBorrowReturnDialog">
+    <Border Width="490" Classes="modalCard" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel Spacing="14">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Left">
+                    <TextBlock Text="Xác Nhận Nhận Trả Thiết Bị" FontSize="17" FontWeight="Bold" Foreground="{StaticResource InkPrimary}"/>
+                    <TextBlock Text="Kiểm tra tình trạng và cập nhật trạng thái thiết bị sau khi hoàn trả"
+                               FontSize="11.5" Foreground="{StaticResource InkTertiary}" Margin="0,2,0,0"/>
+                </StackPanel>
+                <Button DockPanel.Dock="Right" Classes="btnIcon" Width="30" Height="30"
+                        HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnCancel_Click">
+                    <PathIcon Data="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
+                              Width="12" Height="12"/>
+                </Button>
+            </DockPanel>
+
+            <Border Background="{StaticResource SurfaceSubtleBg}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1"
+                    CornerRadius="10" Padding="13,11">
+                <StackPanel Spacing="3">
+                    <TextBlock x:Name="TxtReturnDeviceInfo" FontWeight="Bold" FontSize="13" Foreground="{StaticResource InkPrimary}"/>
+                    <TextBlock x:Name="TxtReturnBorrowerInfo" FontSize="11.5" Foreground="{StaticResource InkTertiary}"/>
+                </StackPanel>
+            </Border>
+
+            <StackPanel>
+                <TextBlock Text="Tình trạng thiết bị khi nhận lại (*)" Classes="fieldLabel"/>
+                <TextBox x:Name="TxtReturnCondition" Text="Hoạt động tốt, nguyên vẹn, đầy đủ phụ kiện" Height="38"/>
+            </StackPanel>
+
+            <StackPanel>
+                <TextBlock Text="Chuyển trạng thái thiết bị về" Classes="fieldLabel"/>
+                <ComboBox x:Name="CmbDeviceNextStatus" Height="38" HorizontalAlignment="Stretch" SelectedIndex="0">
+                    <ComboBoxItem Content="InStock - Nhập kho sẵn sàng cấp phát"/>
+                    <ComboBoxItem Content="Maintenance - Chuyển sang bảo trì / vệ sinh"/>
+                    <ComboBoxItem Content="Broken - Báo hỏng cần sửa chữa"/>
+                </ComboBox>
+            </StackPanel>
+
+            <StackPanel>
+                <TextBlock Text="IT phụ trách nhận trả" Classes="fieldLabel"/>
+                <TextBox x:Name="TxtReceivedBy" Text="IT Staff" Height="38"/>
+            </StackPanel>
+
+            <StackPanel>
+                <TextBlock Text="Ghi chú thêm" Classes="fieldLabel"/>
+                <TextBox x:Name="TxtReturnNotes" Height="64" AcceptsReturn="True" TextWrapping="Wrap"
+                         VerticalContentAlignment="Top" Padding="11,9"/>
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" Margin="0,8,0,0">
+                <Button Classes="btnGhost" Content="Hủy" Click="BtnCancel_Click"/>
+                <Button Classes="btnPrimary" Content="Xác nhận nhận trả" Click="BtnConfirmReturn_Click"/>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

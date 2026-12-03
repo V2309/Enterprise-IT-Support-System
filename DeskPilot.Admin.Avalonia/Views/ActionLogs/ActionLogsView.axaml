@@ -1,0 +1,86 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:DeskPilot.Admin.Avalonia.ViewModels"
+             xmlns:shared="using:DeskPilot.Shared"
+             xmlns:h="using:DeskPilot.Admin.Avalonia.Helpers"
+             xmlns:common="using:DeskPilot.Admin.Avalonia.Views.Common"
+             mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="700"
+             x:Class="DeskPilot.Admin.Avalonia.Views.ActionLogsView"
+             x:DataType="vm:DashboardViewModel">
+
+    <Grid RowDefinitions="Auto,*">
+        <!-- 1. Page Header -->
+        <DockPanel Grid.Row="0" Margin="0,0,0,18" LastChildFill="False">
+            <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
+                <TextBlock Text="Nhật Ký Thao Tác (Audit Logs)" Classes="pageTitle"/>
+                <TextBlock Text="Theo dõi lịch sử lệnh can thiệp từ xa và bảo trì hệ thống" Classes="pageSubtitle"/>
+            </StackPanel>
+
+            <Button Content="↻ Làm mới" Classes="btnGhost" Padding="13,7"
+                    DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center"
+                    Click="BtnRefresh_Click"/>
+        </DockPanel>
+
+        <!-- 2. Audit Logs Table Card -->
+        <Border Grid.Row="1" Classes="tableCard">
+            <Grid RowDefinitions="42,*,Auto">
+                <!-- Table Header -->
+                <Border Grid.Row="0" Classes="tableHeader">
+                    <Grid ColumnDefinitions="185,175,240,*" VerticalAlignment="Center">
+                        <TextBlock Grid.Column="0" Text="THỜI GIAN THỰC THI" Classes="tableHeaderText"/>
+                        <TextBlock Grid.Column="1" Text="MÁY NHẬN LỆNH" Classes="tableHeaderText"/>
+                        <TextBlock Grid.Column="2" Text="LỆNH THỰC THI" Classes="tableHeaderText"/>
+                        <TextBlock Grid.Column="3" Text="NGƯỜI THỰC HIỆN" Classes="tableHeaderText"/>
+                    </Grid>
+                </Border>
+
+                <!-- Empty State -->
+                <Border Grid.Row="1" Padding="48" VerticalAlignment="Center" HorizontalAlignment="Center"
+                        IsVisible="{Binding !ActionLogs.Count}">
+                    <StackPanel HorizontalAlignment="Center" Spacing="12">
+                        <Border Width="56" Height="56" CornerRadius="16" Background="{StaticResource BrandTint}" HorizontalAlignment="Center">
+                            <PathIcon Data="M19 3h-4.18C14.4 1.84 13.3 1 12 1c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"
+                                      Foreground="{StaticResource BrandPrimary}" Width="24" Height="24" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <TextBlock Text="Chưa có nhật ký thao tác" FontSize="16" FontWeight="Bold" Foreground="{StaticResource InkPrimary}" TextAlignment="Center"/>
+                        <TextBlock Text="Lịch sử các lệnh bảo trì và can thiệp từ xa sẽ được tự động ghi lại tại đây."
+                                   FontSize="12.5" Foreground="{StaticResource InkTertiary}" TextAlignment="Center" MaxWidth="420" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Rows -->
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                              IsVisible="{Binding ActionLogs.Count}">
+                    <ItemsControl ItemsSource="{Binding ActionLogsPager.PagedItems}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="h:ActionLogRow">
+                                <Border Classes="tableRow">
+                                    <Grid ColumnDefinitions="185,175,240,*" VerticalAlignment="Center">
+                                        <TextBlock Grid.Column="0" Text="{Binding Item.ExecutedAt, StringFormat='{}{0:HH:mm:ss dd/MM/yyyy}'}"
+                                                   Foreground="{StaticResource InkTertiary}" FontSize="12" VerticalAlignment="Center"/>
+
+                                        <TextBlock Grid.Column="1" Text="{Binding Item.TargetMachine}"
+                                                   FontWeight="SemiBold" FontSize="12.5" Foreground="{StaticResource InkPrimary}" VerticalAlignment="Center"/>
+
+                                        <Border Grid.Column="2" Background="{StaticResource SurfaceMutedBg}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1"
+                                                CornerRadius="7" Padding="9,3.5" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Item.CommandName}" FontFamily="{StaticResource MonoFontFamily}"
+                                                       FontSize="11.5" Foreground="{StaticResource InkSecondary}" FontWeight="SemiBold"/>
+                                        </Border>
+
+                                        <TextBlock Grid.Column="3" Text="{Binding Item.ExecutedBy}"
+                                                   FontSize="12.5" Foreground="{StaticResource InkTertiary}" VerticalAlignment="Center"/>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+
+                <common:PaginationBar Grid.Row="2" DataContext="{Binding ActionLogsPager}"/>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

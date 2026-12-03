@@ -12,20 +12,21 @@
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-            <Setter Property="Padding" Value="12,10"/>
-            <Setter Property="Margin" Value="0,0,0,4"/>
+            <Setter Property="Padding" Value="10,8"/>
+            <Setter Property="Margin" Value="0,0,0,3"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="border" Background="{TemplateBinding Background}" CornerRadius="10" Padding="{TemplateBinding Padding}">
+                        <Border x:Name="border" Background="{TemplateBinding Background}" CornerRadius="10" Padding="{TemplateBinding Padding}" BorderThickness="1" BorderBrush="Transparent">
                             <ContentPresenter/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="border" Property="Background" Value="#f1f5f9"/>
+                                <Setter TargetName="border" Property="Background" Value="#f0f7ff"/>
+                                <Setter TargetName="border" Property="BorderBrush" Value="#e0e7ff"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="border" Property="Background" Value="#e2e8f0"/>
+                                <Setter TargetName="border" Property="Background" Value="#dbeafe"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -70,19 +71,19 @@
                     </Button>
                 </DockPanel>
 
-                <!-- Ô tìm kiếm máy trạm -->
-                <Border Grid.Row="1" Background="#f8fafc" BorderBrush="#e2e8f0" BorderThickness="1" CornerRadius="8" Padding="8,4" Margin="0,0,0,12">
-                    <Grid>
+                <!-- Ô tìm kiếm máy trạm (Modern Pill) -->
+                <Border Grid.Row="1" Background="#f8fafc" BorderBrush="#e2e8f0" BorderThickness="1" CornerRadius="20" Height="36" Padding="12,0" Margin="0,0,0,12">
+                    <Grid VerticalAlignment="Center">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
-                        <ui:SymbolIcon Grid.Column="0" Symbol="Search24" FontSize="14" Foreground="#94a3b8" Margin="2,0,6,0" VerticalAlignment="Center"/>
+                        <ui:SymbolIcon Grid.Column="0" Symbol="Search24" FontSize="14" Foreground="#94a3b8" Margin="0,0,8,0" VerticalAlignment="Center"/>
                         <TextBox Grid.Column="1" x:Name="TxtSearchConv" FontSize="12.5" Foreground="#0f172a"
                                  Background="Transparent" BorderThickness="0" VerticalContentAlignment="Center"
                                  TextChanged="TxtSearchConv_TextChanged"/>
                         <TextBlock Grid.Column="1" x:Name="TxtSearchPlaceholder" Text="Tìm theo tên máy, nhân viên..."
-                                   FontSize="12" Foreground="#94a3b8" VerticalAlignment="Center" Margin="2,0,0,0" IsHitTestVisible="False"/>
+                                   FontSize="12" Foreground="#94a3b8" VerticalAlignment="Center" Margin="0,0,0,0" IsHitTestVisible="False"/>
                     </Grid>
                 </Border>
 
@@ -222,15 +223,25 @@
 
                             <!-- Các phím tắt can thiệp nhanh ngay trong cuộc chat -->
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Button Click="BtnQuickSpooler_Click" Margin="0,0,8,0" Cursor="Hand" Background="#eff6ff" BorderBrush="#bfdbfe" BorderThickness="1" Padding="10,5">
+                                <Button Click="BtnQuickSpooler_Click" Margin="0,0,8,0" Cursor="Hand" Background="#eff6ff" BorderBrush="#bfdbfe" BorderThickness="1" Padding="12,6">
+                                    <Button.Resources>
+                                        <Style TargetType="Border">
+                                            <Setter Property="CornerRadius" Value="7"/>
+                                        </Style>
+                                    </Button.Resources>
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <ui:SymbolIcon Symbol="Print24" FontSize="13" Foreground="#2563eb" Margin="0,0,5,0"/>
+                                        <ui:SymbolIcon Symbol="Print24" FontSize="13" Foreground="#2563eb" Margin="0,0,6,0"/>
                                         <TextBlock Text="Khởi động Spooler" FontSize="11.5" FontWeight="SemiBold" Foreground="#2563eb"/>
                                     </StackPanel>
                                 </Button>
-                                <Button Click="BtnQuickFlushDns_Click" Cursor="Hand" Background="#eff6ff" BorderBrush="#bfdbfe" BorderThickness="1" Padding="10,5">
+                                <Button Click="BtnQuickFlushDns_Click" Cursor="Hand" Background="#eff6ff" BorderBrush="#bfdbfe" BorderThickness="1" Padding="12,6">
+                                    <Button.Resources>
+                                        <Style TargetType="Border">
+                                            <Setter Property="CornerRadius" Value="7"/>
+                                        </Style>
+                                    </Button.Resources>
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <ui:SymbolIcon Symbol="ArrowSync24" FontSize="13" Foreground="#2563eb" Margin="0,0,5,0"/>
+                                        <ui:SymbolIcon Symbol="ArrowSync24" FontSize="13" Foreground="#2563eb" Margin="0,0,6,0"/>
                                         <TextBlock Text="Flush DNS" FontSize="11.5" FontWeight="SemiBold" Foreground="#2563eb"/>
                                     </StackPanel>
                                 </Button>
@@ -244,37 +255,37 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Grid Margin="0,4,0,4">
-                                        <!-- Tin nhắn của Admin (gửi đi): Căn Phải, màu tím/xanh gradient -->
-                                        <!-- Tin nhắn của Nhân viên (nhận về): Căn Trái, nền xám/trắng viền bo -->
+                                        <!-- Tin nhắn của Admin (gửi đi): Căn Phải, màu xanh hiện đại -->
+                                        <!-- Tin nhắn của Nhân viên (nhận về): Căn Trái, nền trắng viền bo -->
                                         <Border MaxWidth="520" Padding="14,10">
                                             <Border.Style>
                                                 <Style TargetType="Border">
                                                     <!-- Mặc định: Tin nhắn của Nhân viên (Trái) -->
                                                     <Setter Property="HorizontalAlignment" Value="Left"/>
                                                     <Setter Property="CornerRadius" Value="14,14,14,2"/>
-                                                    <Setter Property="Background" Value="#f1f5f9"/>
+                                                    <Setter Property="Background" Value="#ffffff"/>
                                                     <Setter Property="BorderBrush" Value="#e2e8f0"/>
                                                     <Setter Property="BorderThickness" Value="1"/>
 
                                                     <!-- Trigger khi là Admin gửi (Phải) -->
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding IsFromAdmin}" Value="True">
-                                                            <Setter Property="HorizontalAlignment" Value="Right"/>
-                                                            <Setter Property="CornerRadius" Value="14,14,2,14"/>
-                                                            <Setter Property="Margin" Value="0,0,12,0"/>
-                                                            <Setter Property="Background">
-                                                                <Setter.Value>
-                                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                                                        <GradientStop Color="#2563eb" Offset="0.0"/>
-                                                                        <GradientStop Color="#4338ca" Offset="1.0"/>
-                                                                    </LinearGradientBrush>
-                                                                </Setter.Value>
-                                                            </Setter>
-                                                            <Setter Property="BorderThickness" Value="0"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Border.Style>
+                                                             <Setter Property="HorizontalAlignment" Value="Right"/>
+                                                             <Setter Property="CornerRadius" Value="14,14,2,14"/>
+                                                             <Setter Property="Margin" Value="0,0,12,0"/>
+                                                             <Setter Property="Background">
+                                                                 <Setter.Value>
+                                                                     <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                                         <GradientStop Color="#2563eb" Offset="0.0"/>
+                                                                         <GradientStop Color="#1d4ed8" Offset="1.0"/>
+                                                                     </LinearGradientBrush>
+                                                                 </Setter.Value>
+                                                             </Setter>
+                                                             <Setter Property="BorderThickness" Value="0"/>
+                                                         </DataTrigger>
+                                                     </Style.Triggers>
+                                                 </Style>
+                                             </Border.Style>
 
                                             <StackPanel>
                                                 <!-- Header: Tên người gửi + Giờ -->

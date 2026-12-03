@@ -1,4 +1,4 @@
-﻿using DeskPilot.Server.Data;
+using DeskPilot.Server.Data;
 using DeskPilot.Server.Models;
 using DeskPilot.Server.Models.Enums;
 using DeskPilot.Shared;
@@ -58,10 +58,13 @@ namespace DeskPilot.Server.Services
             ticket.ResolvedAt = now;
 
             // Ghi nhật ký trong cùng 1 transaction (1 lần SaveChanges)
+            var cmdText = $"Hoàn tất Ticket #{ticket.Id} ({ticket.Description})";
+            if (cmdText.Length > 250) cmdText = cmdText[..247] + "...";
+
             var log = new ActionLog
             {
                 TargetMachine = ticket.MachineName,
-                CommandName = $"Hoàn tất Ticket #{ticket.Id} ({ticket.Description})",
+                CommandName = cmdText,
                 ExecutedBy = resolvedBy,
                 ExecutedAt = now
             };

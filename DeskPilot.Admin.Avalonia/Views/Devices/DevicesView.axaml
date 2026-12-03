@@ -1,0 +1,183 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:DeskPilot.Admin.Avalonia.ViewModels"
+             xmlns:dto="using:DeskPilot.Shared.DTO"
+             xmlns:h="using:DeskPilot.Admin.Avalonia.Helpers"
+             xmlns:common="using:DeskPilot.Admin.Avalonia.Views.Common"
+             xmlns:conv="using:DeskPilot.Admin.Avalonia.Converters"
+             mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="700"
+             x:Class="DeskPilot.Admin.Avalonia.Views.DevicesView"
+             x:DataType="vm:DashboardViewModel">
+
+    <Grid RowDefinitions="Auto,Auto,*">
+        <!-- 1. PAGE HEADER -->
+        <DockPanel Grid.Row="0" Margin="0,0,0,18">
+            <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
+                <TextBlock Text="Quản lý Thiết bị" Classes="pageTitle"/>
+                <TextBlock Text="Theo dõi tài sản phần cứng, phân bổ thiết bị theo phòng ban và trạng thái sử dụng"
+                           Classes="pageSubtitle"/>
+            </StackPanel>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Spacing="8">
+                <Button Classes="btnGhost" Content="Tải file mẫu" Click="BtnDownloadTemplate_Click"/>
+                <Button Classes="btnTinted" Content="Import CSV/JSON" Click="BtnImportDevices_Click"/>
+                <Button Classes="btnGhost" Content="↻ Làm mới" Click="BtnRefresh_Click"/>
+                <Button Classes="btnPrimary" Content="+ Thêm thiết bị" Click="BtnAddDevice_Click"/>
+            </StackPanel>
+        </DockPanel>
+
+        <!-- 2. TOOLBAR: Search + Filters -->
+        <Border Grid.Row="1" Classes="toolbar" Margin="0,0,0,16">
+            <Grid ColumnDefinitions="2*,1.15*,1.15*,1.15*,Auto">
+                <Border Grid.Column="0" Classes="searchPill" Margin="0,0,10,0">
+                    <Grid ColumnDefinitions="Auto,*">
+                        <PathIcon Grid.Column="0" Data="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"
+                                  Foreground="{StaticResource InkMuted}" Width="13" Height="13" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                        <TextBox x:Name="TxtSearch" Grid.Column="1" Classes="searchInput"
+                                 FontSize="12.5" VerticalContentAlignment="Center"
+                                 PlaceholderText="Tìm theo mã, tên, serial, người dùng, IP..."/>
+                    </Grid>
+                </Border>
+
+                <ComboBox x:Name="CmbDepartment" Grid.Column="1" Height="36" Margin="0,0,10,0"
+                          VerticalContentAlignment="Center" FontSize="12" HorizontalAlignment="Stretch" SelectedIndex="0">
+                    <ComboBoxItem Content="Tất cả phòng ban"/>
+                    <ComboBoxItem Content="Kế toán"/>
+                    <ComboBoxItem Content="Kinh doanh"/>
+                    <ComboBoxItem Content="Kỹ thuật"/>
+                    <ComboBoxItem Content="Nhân sự"/>
+                    <ComboBoxItem Content="Marketing"/>
+                    <ComboBoxItem Content="Ban giám đốc"/>
+                </ComboBox>
+
+                <ComboBox x:Name="CmbType" Grid.Column="2" Height="36" Margin="0,0,10,0"
+                          VerticalContentAlignment="Center" FontSize="12" HorizontalAlignment="Stretch" SelectedIndex="0">
+                    <ComboBoxItem Content="Tất cả loại"/>
+                    <ComboBoxItem Content="Computer"/>
+                    <ComboBoxItem Content="Laptop"/>
+                    <ComboBoxItem Content="Printer"/>
+                    <ComboBoxItem Content="Monitor"/>
+                    <ComboBoxItem Content="NetworkDevice"/>
+                    <ComboBoxItem Content="Peripheral"/>
+                    <ComboBoxItem Content="Server"/>
+                    <ComboBoxItem Content="Other"/>
+                </ComboBox>
+
+                <ComboBox x:Name="CmbStatus" Grid.Column="3" Height="36" Margin="0,0,10,0"
+                          VerticalContentAlignment="Center" FontSize="12" HorizontalAlignment="Stretch" SelectedIndex="0">
+                    <ComboBoxItem Content="Tất cả trạng thái"/>
+                    <ComboBoxItem Content="InUse"/>
+                    <ComboBoxItem Content="InStock"/>
+                    <ComboBoxItem Content="Maintenance"/>
+                    <ComboBoxItem Content="Broken"/>
+                    <ComboBoxItem Content="Disposed"/>
+                </ComboBox>
+
+                <Button Grid.Column="4" Classes="btnPrimary" Content="Lọc dữ liệu" Height="36" Click="BtnFilter_Click"/>
+            </Grid>
+        </Border>
+
+        <!-- 3. DATA TABLE CARD -->
+        <Border Grid.Row="2" Classes="tableCard">
+            <Grid RowDefinitions="*,Auto">
+                <DataGrid x:Name="DevicesDataGrid" Grid.Row="0"
+                          ItemsSource="{Binding DevicesPager.PagedItems}" AutoGenerateColumns="False"
+                          IsReadOnly="True" GridLinesVisibility="Horizontal" HeadersVisibility="Column"
+                          RowHeight="50">
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Width="54" CanUserSort="False">
+                            <DataGridTemplateColumn.Header>
+                                <Border Width="38" VerticalAlignment="Center">
+                                    <CheckBox Classes="gridCheck" Click="ChkSelectAll_Click" ToolTip.Tip="Chọn tất cả trang này"/>
+                                </Border>
+                            </DataGridTemplateColumn.Header>
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="h:DeviceRow">
+                                    <CheckBox Classes="gridCheck" IsChecked="{Binding IsSelected, Mode=TwoWay}"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <DataGridTemplateColumn Header="MÃ THIẾT BỊ" Width="135">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="h:DeviceRow">
+                                    <Border Background="{StaticResource SurfaceMutedBg}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1"
+                                            CornerRadius="7" Padding="8,3.5" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="8,0">
+                                        <TextBlock Text="{Binding Item.DeviceCode}" FontFamily="{StaticResource MonoFontFamily}"
+                                                   FontWeight="Bold" FontSize="11" Foreground="{StaticResource InkPrimary}"/>
+                                    </Border>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <DataGridTemplateColumn Header="TÊN THIẾT BỊ &amp; CẤU HÌNH" Width="2*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="h:DeviceRow">
+                                    <StackPanel VerticalAlignment="Center" Margin="8,0">
+                                        <TextBlock Text="{Binding Item.Name}" FontWeight="SemiBold" FontSize="12.5"
+                                                   Foreground="{StaticResource InkPrimary}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding Item.Specifications}" FontSize="11"
+                                                   Foreground="{StaticResource InkTertiary}" Margin="0,1,0,0" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <DataGridTextColumn Header="LOẠI" Binding="{Binding Item.DeviceTypeDisplay}" Width="110"/>
+
+                        <DataGridTemplateColumn Header="PHÒNG BAN" Width="130">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="h:DeviceRow">
+                                    <Border Background="{StaticResource SurfaceMutedBg}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1"
+                                            CornerRadius="8" Padding="9,3" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="8,0">
+                                        <TextBlock Text="{Binding Item.Department}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource InkSecondary}"/>
+                                    </Border>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <DataGridTextColumn Header="NGƯỜI DÙNG" Binding="{Binding Item.AssignedTo}" Width="130"/>
+                        <DataGridTextColumn Header="ĐỊA CHỈ IP" Binding="{Binding Item.IpAddress}" Width="120"/>
+
+                        <DataGridTemplateColumn Header="TRẠNG THÁI" Width="130">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="h:DeviceRow">
+                                    <Border CornerRadius="8" Padding="9,3" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="8,0" BorderThickness="1"
+                                            Background="{Binding Item.Status, Converter={x:Static conv:StatusBrushConverter.Background}}"
+                                            BorderBrush="{Binding Item.Status, Converter={x:Static conv:StatusBrushConverter.Border}}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                            <Ellipse Width="6" Height="6" Fill="{Binding Item.Status, Converter={x:Static conv:StatusBrushConverter.Dot}}" VerticalAlignment="Center"/>
+                                            <TextBlock Text="{Binding Item.StatusDisplay}" FontSize="11" FontWeight="SemiBold"
+                                                       Foreground="{Binding Item.Status, Converter={x:Static conv:StatusBrushConverter.Foreground}}" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <DataGridTemplateColumn Header="THAO TÁC" Width="100">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="h:DeviceRow">
+                                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="4,0">
+                                        <Button Width="30" Height="30" Padding="0" Background="{StaticResource SurfaceMutedBg}" CornerRadius="8"
+                                                BorderThickness="0" Cursor="Hand" Click="BtnEditRow_Click" ToolTip.Tip="Chỉnh sửa thiết bị">
+                                            <PathIcon Data="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"
+                                                      Width="13" Height="13" Foreground="{StaticResource InkSecondary}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Button>
+                                        <Button Width="30" Height="30" Padding="0" Background="{StaticResource DangerTint}" CornerRadius="8"
+                                                BorderThickness="0" Cursor="Hand" Click="BtnDeleteRow_Click" ToolTip.Tip="Xóa thiết bị">
+                                            <PathIcon Data="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
+                                                      Width="12" Height="12" Foreground="{StaticResource DangerPrimary}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Button>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+                <common:PaginationBar Grid.Row="1" DataContext="{Binding DevicesPager}" BulkActionRequested="BtnBulkDelete_Click"/>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

@@ -13,6 +13,8 @@ namespace DeskPilot.Server.Models
         public string Message { get; set; } = string.Empty;
         public string? ImageUrl { get; set; }
         public bool IsFromAdmin { get; set; }
+        public bool IsFromAi { get; set; }
+        public string? SuggestedCommand { get; set; }
         public DateTime SentAt { get; set; } = DateTime.UtcNow;
     }
 }

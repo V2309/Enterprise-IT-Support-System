@@ -31,6 +31,14 @@ namespace DeskPilot.Server.Data.Configuration
             builder.Property(c => c.IsFromAdmin)
                 .IsRequired();
 
+            builder.Property(c => c.IsFromAi)
+                .IsRequired()
+                .HasDefaultValue(false);
+
+            builder.Property(c => c.SuggestedCommand)
+                .IsRequired(false)
+                .HasMaxLength(100);
+
             builder.Property(c => c.SentAt)
                 .HasDefaultValueSql("NOW()");
 

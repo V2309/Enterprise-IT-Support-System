@@ -1,0 +1,74 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="DeskPilot.Admin.Avalonia.Views.Knowledge.Dialogs.KnowledgeEditDialog">
+    <Border Width="680" Classes="modalCard" Padding="26,22" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel Spacing="14">
+            <!-- Header -->
+            <DockPanel LastChildFill="True">
+                <Button DockPanel.Dock="Right" Classes="btnGhost" Content="✕ Đóng" Padding="12,6" FontSize="12"
+                        Click="BtnCancel_Click" VerticalAlignment="Top"/>
+                <StackPanel>
+                    <TextBlock x:Name="TxtDialogTitle" Text="Thêm Tài Liệu Kiến Thức IT (RAG)"
+                               FontSize="17" FontWeight="Bold" Foreground="{StaticResource InkPrimary}"/>
+                    <TextBlock Text="Server sẽ tự động tách đoạn và tạo Vector Embedding để AI Agent tra cứu khi nhân viên hỏi."
+                               FontSize="11.5" Foreground="{StaticResource InkTertiary}" Margin="0,3,0,0"/>
+                </StackPanel>
+            </DockPanel>
+
+            <!-- Title -->
+            <StackPanel>
+                <TextBlock Text="Tiêu đề tài liệu *" Classes="fieldLabel"/>
+                <TextBox x:Name="TxtTitle" Watermark="VD: Hướng dẫn kết nối máy in tầng 3 (HP LaserJet)"
+                         CornerRadius="9" Padding="11,8" FontSize="13"/>
+            </StackPanel>
+
+            <!-- Category + Tags -->
+            <Grid ColumnDefinitions="200,*">
+                <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                    <TextBlock Text="Danh mục" Classes="fieldLabel"/>
+                    <ComboBox x:Name="CmbCategory" HorizontalAlignment="Stretch" SelectedIndex="0" CornerRadius="9">
+                        <ComboBoxItem Content="Chung (General)" Tag="General"/>
+                        <ComboBoxItem Content="Mạng &amp; VPN" Tag="Network"/>
+                        <ComboBoxItem Content="Máy in" Tag="Printer"/>
+                        <ComboBoxItem Content="Phần mềm" Tag="Software"/>
+                        <ComboBoxItem Content="Phần cứng" Tag="Hardware"/>
+                        <ComboBoxItem Content="Bảo mật" Tag="Security"/>
+                        <ComboBoxItem Content="Quy định IT" Tag="Policy"/>
+                    </ComboBox>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1">
+                    <TextBlock Text="Từ khóa gợi ý (cách nhau bằng dấu phẩy)" Classes="fieldLabel"/>
+                    <TextBox x:Name="TxtTags" Watermark="VD: may in, tang 3, ip 192.168.1.50, ket giay"
+                             CornerRadius="9" Padding="11,8" FontSize="13"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- Content -->
+            <StackPanel>
+                <TextBlock Text="Nội dung hướng dẫn / SOP *" Classes="fieldLabel"/>
+                <TextBox x:Name="TxtContent"
+                         Height="220"
+                         AcceptsReturn="True"
+                         TextWrapping="Wrap"
+                         ScrollViewer.VerticalScrollBarVisibility="Auto"
+                         VerticalContentAlignment="Top"
+                         CornerRadius="9"
+                         Padding="11,9"
+                         FontSize="12.5"
+                         Watermark="Nhập chi tiết từng bước xử lý, địa chỉ IP, cấu hình hoặc quy định nội bộ..."/>
+            </StackPanel>
+
+            <!-- Active Toggle + Actions -->
+            <DockPanel LastChildFill="False" Margin="0,4,0,0">
+                <CheckBox x:Name="ChkIsActive" DockPanel.Dock="Left" IsChecked="True" VerticalAlignment="Center"
+                          Content="Kích hoạt cho AI Agent tra cứu"/>
+
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+                    <Button Classes="btnGhost" Content="Hủy" Padding="16,8" Click="BtnCancel_Click"/>
+                    <Button x:Name="BtnSave" Classes="btnPrimary" Content="Lưu &amp; Tạo chỉ mục RAG" Padding="18,8" Click="BtnSave_Click"/>
+                </StackPanel>
+            </DockPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

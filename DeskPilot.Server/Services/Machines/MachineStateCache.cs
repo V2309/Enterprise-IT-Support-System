@@ -18,6 +18,7 @@ namespace DeskPilot.Server.Services
             {
                 var copy = Copy(m);
                 copy.IsOnline = false;
+                copy.TopProcesses = new List<ProcessInfoDto>();
                 _machines[copy.MachineName] = copy;
             }
         }
@@ -37,6 +38,11 @@ namespace DeskPilot.Server.Services
         public bool IsOnline(string machineName) =>
             _machines.TryGetValue(machineName, out var m) && m.IsOnline;
 
+        public MachineStatusDto? GetByName(string machineName) =>
+            !string.IsNullOrWhiteSpace(machineName) && _machines.TryGetValue(machineName, out var m)
+                ? Copy(m)
+                : null;
+
         public List<MachineStatusDto> GetAll() =>
             _machines.Values
                 .OrderBy(m => m.MachineName, StringComparer.OrdinalIgnoreCase)
@@ -55,6 +61,7 @@ namespace DeskPilot.Server.Services
 
                 var offline = Copy(current);
                 offline.IsOnline = false;
+                offline.TopProcesses = new List<ProcessInfoDto>();
 
                 // TryUpdate đảm bảo không ghi đè heartbeat mới vừa đến trong lúc quét
                 if (_machines.TryUpdate(name, offline, current))
@@ -101,7 +108,8 @@ namespace DeskPilot.Server.Services
             IsOnline = s.IsOnline,
             SpoolerStatus = s.SpoolerStatus,
             StatusMessage = s.StatusMessage,
-            LastSeen = s.LastSeen
+            LastSeen = s.LastSeen,
+            TopProcesses = s.TopProcesses?.Select(p => p.Clone()).ToList() ?? new List<ProcessInfoDto>()
         };
     }
 }

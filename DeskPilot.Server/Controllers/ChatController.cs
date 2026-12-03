@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using DeskPilot.Server.Security;
 using DeskPilot.Server.Services;
 using DeskPilot.Server.Services.Storage;
 using DeskPilot.Shared.DTO;
@@ -33,6 +34,7 @@ namespace DeskPilot.Server.Controllers
 
         /// <summary>Tải hình ảnh đính kèm chat lên ImageKit (thư mục /chat).</summary>
         [HttpPost("upload")]
+        [AllowAgentApi]
         public async Task<IActionResult> UploadImage([FromForm] IFormFile? file)
         {
             if (file == null || file.Length == 0)

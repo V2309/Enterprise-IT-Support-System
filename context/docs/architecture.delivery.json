@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "65c964ae-9e1c-4254-8c3f-ec234ed04500",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "D:\\Projects\\DeskPilot\\.archify\\architecture-system-overview-20261123-122500\\candidate.json",
+  "output": "D:\\Projects\\DeskPilot\\context\\docs\\architecture.html",
+  "specification": {
+    "sha256": "3b6b003272c32c39ce2ef559f4e29408c6edaed5993ea74ccc2375ebde813a31",
+    "bytes": 11895
+  },
+  "artifact": {
+    "sha256": "8b64500278294090eca42bea119f3f7a215804e2c0b48da2de163e01d44aa7f7",
+    "bytes": 959342
+  }
+}

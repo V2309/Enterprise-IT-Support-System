@@ -15,7 +15,7 @@ namespace DeskPilot.Server.Services.Chat
 
         public ChatService(AppDbContext db) => _db = db;
 
-        public async Task<ChatMessageDto> SaveMessageAsync(string machineName, string senderName, string message, bool isFromAdmin, string? imageUrl = null)
+        public async Task<ChatMessageDto> SaveMessageAsync(string machineName, string senderName, string message, bool isFromAdmin, string? imageUrl = null, bool isFromAi = false, string? suggestedCommand = null)
         {
             var entity = new ChatMessage
             {
@@ -24,6 +24,8 @@ namespace DeskPilot.Server.Services.Chat
                 Message = message,
                 ImageUrl = imageUrl,
                 IsFromAdmin = isFromAdmin,
+                IsFromAi = isFromAi,
+                SuggestedCommand = suggestedCommand,
                 SentAt = DateTime.UtcNow
             };
 
@@ -86,6 +88,8 @@ namespace DeskPilot.Server.Services.Chat
             Message = c.Message ?? string.Empty,
             ImageUrl = c.ImageUrl,
             IsFromAdmin = c.IsFromAdmin,
+            IsFromAi = c.IsFromAi,
+            SuggestedCommand = c.SuggestedCommand,
             SentAt = c.SentAt
         };
     }

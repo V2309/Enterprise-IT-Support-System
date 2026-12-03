@@ -17,6 +17,8 @@ namespace DeskPilot.Server.Services
 
         Task<DeviceDto> CreateAsync(DeviceUpsertRequest request, CancellationToken ct = default);
 
+        Task<BulkImportResultDto> ImportAsync(List<DeviceUpsertRequest> requests, CancellationToken ct = default);
+
         Task<DeviceDto?> UpdateAsync(Guid id, DeviceUpsertRequest request, CancellationToken ct = default);
 
         Task<bool> DeleteAsync(Guid id, CancellationToken ct = default);

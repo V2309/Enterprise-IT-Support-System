@@ -35,3 +35,6 @@ appsettings.local.json
 # OS
 Thumbs.db
 .DS_Store
+
+# Local samples
+samples/

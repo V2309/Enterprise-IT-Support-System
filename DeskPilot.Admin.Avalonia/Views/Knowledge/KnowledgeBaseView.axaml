@@ -1,0 +1,251 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:DeskPilot.Admin.Avalonia.ViewModels"
+             xmlns:dto="using:DeskPilot.Shared.DTO"
+             mc:Ignorable="d" d:DesignWidth="1120" d:DesignHeight="820"
+             x:Class="DeskPilot.Admin.Avalonia.Views.KnowledgeBaseView"
+             x:DataType="vm:DashboardViewModel">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Spacing="16" Margin="0,0,4,16">
+
+            <!-- HEADER -->
+            <DockPanel LastChildFill="False">
+                <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <TextBlock Text="Kho Kiến thức IT nội bộ" Classes="pageTitle"/>
+                        <Border Background="{StaticResource AiTint}" BorderBrush="{StaticResource AiTintBorder}"
+                                BorderThickness="1" CornerRadius="8" Padding="8,2.5" VerticalAlignment="Center">
+                            <TextBlock Text="HYBRID RAG" FontSize="10" FontWeight="Bold" Foreground="{StaticResource AiPrimary}" LetterSpacing="0.5"/>
+                        </Border>
+                    </StackPanel>
+                    <TextBlock Text="Quản lý sổ tay SOP/FAQ nội bộ — AI Agent tự động truy xuất &amp; trích dẫn nguồn khi hỗ trợ nhân viên"
+                               Classes="pageSubtitle"/>
+                </StackPanel>
+
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Button Classes="btnGhost" Content="↻ Làm mới" Click="BtnRefresh_Click" Padding="12,7"/>
+                    <Button Classes="btnTinted" Content="Import .md / .txt" Click="BtnImportFile_Click" Padding="13,7"/>
+                    <Button Classes="btnPrimary" Content="+ Thêm tài liệu" Click="BtnAddArticle_Click" Padding="14,7"/>
+                </StackPanel>
+            </DockPanel>
+
+            <!-- LIVE RAG RETRIEVAL TEST PANEL -->
+            <Border Classes="card" Padding="18,15">
+                <StackPanel Spacing="10">
+                    <DockPanel LastChildFill="False">
+                        <StackPanel DockPanel.Dock="Left">
+                            <TextBlock Text="Thử nghiệm truy xuất RAG trực tiếp" Classes="sectionTitle"/>
+                            <TextBlock Text="Nhập thử câu hỏi nhân viên thường gặp để kiểm tra AI sẽ tìm thấy đoạn tài liệu nào trước khi trả lời"
+                                       FontSize="11.5" Foreground="{StaticResource InkMuted}" Margin="0,1,0,0"/>
+                        </StackPanel>
+                        <TextBlock x:Name="TxtRagTestMeta" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                   FontSize="11" Foreground="{StaticResource AiPrimary}" FontWeight="SemiBold"/>
+                    </DockPanel>
+
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBox Grid.Column="0" x:Name="TxtRagTestQuery"
+                                 Watermark="VD: cách kết nối máy in tầng 3 hoặc cấu hình VPN công ty..."
+                                 CornerRadius="9" Padding="12,8" FontSize="12.5" Margin="0,0,8,0"
+                                 KeyDown="TxtRagTestQuery_KeyDown"/>
+                        <Button Grid.Column="1" x:Name="BtnTestRag" Classes="btnAi" Content="Kiểm tra RAG"
+                                Padding="16,8" Click="BtnTestRag_Click"/>
+                    </Grid>
+
+                    <!-- Live Thinking Log Banner (while running RAG) -->
+                    <Border x:Name="RagThinkingBanner" IsVisible="False"
+                            Background="{StaticResource SurfaceSubtleBg}" BorderBrush="{StaticResource AiTintBorder}"
+                            BorderThickness="1" CornerRadius="10" Padding="14,10" Margin="0,4,0,0">
+                        <StackPanel Spacing="4">
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <Ellipse Width="8" Height="8" Fill="{StaticResource AiPrimary}" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TxtRagThinkingTitle" Text="Thinking... Đang khởi chạy Hybrid RAG"
+                                           FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AiPrimary}"/>
+                            </StackPanel>
+                            <TextBlock x:Name="TxtRagThinkingDetail"
+                                       Text="• Bước 1: Tạo Vector Embedding &amp; tìm tài liệu nội bộ khớp nhất..."
+                                       FontFamily="{StaticResource MonoFontFamily}" FontSize="11"
+                                       Foreground="{StaticResource InkTertiary}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- AI RAG Formatted Answer Card -->
+                    <Border x:Name="RagAnswerCard" IsVisible="False"
+                            Background="#F8FAFF" BorderBrush="{StaticResource AiTintBorder}"
+                            BorderThickness="1" CornerRadius="12" Padding="16,14" Margin="0,4,0,0">
+                        <StackPanel Spacing="10">
+                            <DockPanel LastChildFill="False">
+                                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                                    <Border Width="22" Height="22" CornerRadius="6" Background="{StaticResource AiPrimary}">
+                                        <TextBlock Text="✦" Foreground="#FFFFFF" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <TextBlock Text="DeskPilot RAG — Câu trả lời tổng hợp" FontSize="12.5" FontWeight="Bold"
+                                               Foreground="{StaticResource AiPrimary}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <Border DockPanel.Dock="Right" Background="{StaticResource SurfaceBg}" BorderBrush="{StaticResource BorderSubtle}"
+                                        BorderThickness="1" CornerRadius="6" Padding="8,2" VerticalAlignment="Center">
+                                    <TextBlock x:Name="TxtRagAnswerBadge" Text="Hybrid RAG" FontSize="10" FontWeight="SemiBold"
+                                               Foreground="{StaticResource InkTertiary}"/>
+                                </Border>
+                            </DockPanel>
+
+                            <!-- Pipeline Trace Log -->
+                            <Border x:Name="RagPipelineLogBox" IsVisible="False"
+                                    Background="{StaticResource SurfaceBg}" BorderBrush="{StaticResource BorderHairline}"
+                                    BorderThickness="1" CornerRadius="8" Padding="10,7">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="NHẬT KÝ XỬ LÝ (THINKING &amp; MODEL)" FontSize="9.5" FontWeight="Bold"
+                                               Foreground="{StaticResource InkMuted}" LetterSpacing="0.5"/>
+                                    <TextBlock x:Name="TxtRagPipelineLogs" FontFamily="{StaticResource MonoFontFamily}"
+                                               FontSize="10.5" Foreground="{StaticResource InkTertiary}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Border>
+
+                            <ContentControl x:Name="RagAnswerBody"/>
+
+                            <!-- Citations Section -->
+                            <StackPanel x:Name="RagCitationsSection" IsVisible="False" Spacing="6" Margin="0,4,0,0">
+                                <Border Height="1" Background="{StaticResource AiTintBorder}" Margin="0,0,0,2"/>
+                                <TextBlock Text="NGUỒN TRÍCH DẪN NỘI BỘ" FontSize="10" FontWeight="Bold"
+                                           Foreground="{StaticResource InkMuted}" LetterSpacing="0.6"/>
+                                <ItemsControl x:Name="RagResultsControl">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="dto:KnowledgeSearchHitDto">
+                                            <Border Background="{StaticResource SurfaceBg}" BorderBrush="{StaticResource BorderSubtle}"
+                                                    BorderThickness="1" CornerRadius="9" Padding="11,8" Margin="0,3,0,0">
+                                                <StackPanel Spacing="3">
+                                                    <DockPanel LastChildFill="True">
+                                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center" Margin="8,0,0,0">
+                                                            <Border Background="{StaticResource AiTint}" CornerRadius="6" Padding="7,1.5">
+                                                                <TextBlock Text="{Binding MatchMode}" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource AiPrimary}"/>
+                                                            </Border>
+                                                            <Border Background="{StaticResource SuccessTint}" BorderBrush="{StaticResource SuccessBorder}"
+                                                                    BorderThickness="1" CornerRadius="6" Padding="7,1.5">
+                                                                <TextBlock Text="{Binding ScorePercentDisplay, StringFormat='{}Khớp {0}'}" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource SuccessPrimary}"/>
+                                                            </Border>
+                                                        </StackPanel>
+                                                        <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold"
+                                                                   Foreground="{StaticResource InkPrimary}" TextTrimming="CharacterEllipsis"/>
+                                                    </DockPanel>
+                                                    <TextBlock Text="{Binding CleanSnippet}" FontSize="11" Foreground="{StaticResource InkTertiary}"
+                                                               TextWrapping="Wrap" MaxLines="2"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <!-- FILTER TOOLBAR -->
+            <Border Classes="toolbar">
+                <Grid ColumnDefinitions="*,180,Auto">
+                    <Border Grid.Column="0" Classes="searchPill" Margin="0,0,10,0">
+                        <TextBox x:Name="TxtSearch" BorderThickness="0" Background="Transparent" VerticalAlignment="Center"
+                                 Watermark="Tìm theo tiêu đề, từ khóa hoặc nội dung tài liệu..."
+                                 TextChanged="TxtSearch_TextChanged"/>
+                    </Border>
+
+                    <ComboBox Grid.Column="1" x:Name="CmbFilterCategory" HorizontalAlignment="Stretch" SelectedIndex="0"
+                              SelectionChanged="CmbFilterCategory_SelectionChanged" Margin="0,0,10,0" CornerRadius="9">
+                        <ComboBoxItem Content="Tất cả danh mục" Tag="All"/>
+                        <ComboBoxItem Content="Mạng &amp; VPN" Tag="Network"/>
+                        <ComboBoxItem Content="Máy in" Tag="Printer"/>
+                        <ComboBoxItem Content="Phần mềm" Tag="Software"/>
+                        <ComboBoxItem Content="Phần cứng" Tag="Hardware"/>
+                        <ComboBoxItem Content="Bảo mật" Tag="Security"/>
+                        <ComboBoxItem Content="Quy định IT" Tag="Policy"/>
+                        <ComboBoxItem Content="Chung" Tag="General"/>
+                    </ComboBox>
+
+                    <Border Grid.Column="2" Background="{StaticResource SurfaceMutedBg}" CornerRadius="9" Padding="12,6" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding KnowledgeArticles.Count, StringFormat='{}{0} tài liệu'}"
+                                   FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource InkSecondary}"/>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- ARTICLES TABLE -->
+            <Border Classes="tableCard">
+                <StackPanel>
+                    <Border Classes="tableHeader" Height="40" Padding="18,0">
+                        <Grid ColumnDefinitions="*,120,135,115,125">
+                            <TextBlock Grid.Column="0" Text="TÀI LIỆU &amp; TRÍCH ĐOẠN" Classes="tableHeaderText"/>
+                            <TextBlock Grid.Column="1" Text="DANH MỤC" Classes="tableHeaderText"/>
+                            <TextBlock Grid.Column="2" Text="CHỈ MỤC RAG" Classes="tableHeaderText"/>
+                            <TextBlock Grid.Column="3" Text="CẬP NHẬT" Classes="tableHeaderText"/>
+                            <TextBlock Grid.Column="4" Text="THAO TÁC" Classes="tableHeaderText" HorizontalAlignment="Right"/>
+                        </Grid>
+                    </Border>
+
+                    <!-- Empty State -->
+                    <StackPanel IsVisible="{Binding !KnowledgeArticles.Count}" Margin="24,42" Spacing="8" HorizontalAlignment="Center">
+                        <TextBlock Text="Chưa có tài liệu hướng dẫn nội bộ nào" FontSize="14" FontWeight="SemiBold"
+                                   Foreground="{StaticResource InkSecondary}" HorizontalAlignment="Center"/>
+                        <TextBlock Text="Bấm '+ Thêm tài liệu' hoặc 'Import .md / .txt' để nạp sổ tay IT cho AI Agent học ngay."
+                                   FontSize="12" Foreground="{StaticResource InkMuted}" HorizontalAlignment="Center"/>
+                    </StackPanel>
+
+                    <ItemsControl ItemsSource="{Binding KnowledgeArticles}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="dto:KnowledgeArticleDto">
+                                <Border Classes="tableRow" Padding="18,12">
+                                    <Grid ColumnDefinitions="*,120,135,115,125" VerticalAlignment="Center">
+                                        <!-- Title + Preview -->
+                                        <StackPanel Grid.Column="0" Margin="0,0,14,0">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold"
+                                                           Foreground="{StaticResource InkPrimary}" TextTrimming="CharacterEllipsis"/>
+                                                <Border IsVisible="{Binding !IsActive}" Background="{StaticResource SurfaceMutedBg}"
+                                                        CornerRadius="5" Padding="6,1" VerticalAlignment="Center">
+                                                    <TextBlock Text="Tạm ẩn" FontSize="9.5" FontWeight="SemiBold" Foreground="{StaticResource InkMuted}"/>
+                                                </Border>
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding ContentPreview}" FontSize="11.5" Foreground="{StaticResource InkTertiary}"
+                                                       TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                                        </StackPanel>
+
+                                        <!-- Category -->
+                                        <Border Grid.Column="1" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                                Background="{StaticResource BrandTint}" BorderBrush="{StaticResource BrandTintBorder}"
+                                                BorderThickness="1" CornerRadius="7" Padding="8,2.5">
+                                            <TextBlock Text="{Binding CategoryDisplay}" FontSize="10.5" FontWeight="SemiBold"
+                                                       Foreground="{StaticResource BrandPrimary}"/>
+                                        </Border>
+
+                                        <!-- RAG Index Status -->
+                                        <Border Grid.Column="2" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                                Background="{StaticResource AiTint}" BorderBrush="{StaticResource AiTintBorder}"
+                                                BorderThickness="1" CornerRadius="7" Padding="8,2.5">
+                                            <TextBlock Text="{Binding EmbeddingBadgeText}" FontSize="10.5" FontWeight="SemiBold"
+                                                       Foreground="{StaticResource AiPrimary}"/>
+                                        </Border>
+
+                                        <!-- UpdatedAt -->
+                                        <TextBlock Grid.Column="3" Text="{Binding UpdatedAtDisplay}" FontSize="11"
+                                                   Foreground="{StaticResource InkTertiary}" VerticalAlignment="Center"/>
+
+                                        <!-- Actions -->
+                                        <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <Button Classes="btnGhost" Content="Sửa" Padding="10,4" FontSize="11" CornerRadius="7" Click="BtnEdit_Click"/>
+                                            <Button Content="Xóa" Padding="10,4" FontSize="11" FontWeight="SemiBold" CornerRadius="7" Cursor="Hand"
+                                                    Background="{StaticResource DangerTint}" BorderBrush="{StaticResource DangerBorder}"
+                                                    BorderThickness="1" Foreground="{StaticResource DangerPrimary}"
+                                                    Click="BtnDelete_Click"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

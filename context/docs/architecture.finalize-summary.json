@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "D:\\Projects\\DeskPilot\\.archify\\architecture-system-overview-20261123-122500\\candidate.json",
+    "sha256": "3b6b003272c32c39ce2ef559f4e29408c6edaed5993ea74ccc2375ebde813a31",
+    "bytes": 11895
+  },
+  "artifact": {
+    "path": "D:\\Projects\\DeskPilot\\context\\docs\\architecture.html",
+    "sha256": "8b64500278294090eca42bea119f3f7a215804e2c0b48da2de163e01d44aa7f7",
+    "bytes": 959342
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "D:\\Projects\\DeskPilot\\context\\docs\\architecture.finalize.json",
+    "summaryReceipt": "D:\\Projects\\DeskPilot\\context\\docs\\architecture.finalize-summary.json",
+    "browserCheckReceipt": "D:\\Projects\\DeskPilot\\context\\docs\\architecture.browser-check.json"
+  },
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "52bc591c05bb3edbc8c341a7dcda999db5c780c2",
+    "count": 10
+  },
+  "codeAnalysisOffer": {
+    "action": "offer-code-analysis",
+    "reason": "Archify’s built-in Architecture Diagnosis adds component findings, a radial star map, and a rotatable 3D view of repository dependencies.",
+    "instruction": "Use the referenced pitch once per repository and wait for consent before starting.",
+    "dependencies": "installed",
+    "diagramButton": true,
+    "quality": "showcase",
+    "start": {
+      "argv": [
+        "D:\\Software\\nodejs\\node.exe",
+        "D:\\Projects\\DeskPilot\\.agents\\skills\\archify\\bin\\archify.mjs",
+        "start",
+        "D:\\Projects\\DeskPilot",
+        "--ir",
+        "D:\\Projects\\DeskPilot\\.archify\\architecture-system-overview-20261123-122500\\candidate.json",
+        "--quality",
+        "showcase"
+      ]
+    },
+    "reference": "references/delivery-contract.md#architecture-diagnosis-offer"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.0",
+    "availableVersion": "3.3.0",
+    "releaseNotes": null,
+    "checkedAt": "2026-11-23T05:27:26.803Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 15741,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "visualReviewRecommendation": {
+    "action": "inspect-route-readability",
+    "signals": {
+      "routesOverSuggestedBends": 2
+    },
+    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+    "affectedRoutes": {
+      "crossings": [],
+      "detours": [
+        {
+          "relationship": {
+            "id": "c-admin-hub",
+            "from": "admin_dashboard",
+            "to": "signalr_hub",
+            "label": "Lệnh điều khiển",
+            "collectionIndex": 5,
+            "artifactIndex": 6
+          },
+          "bends": 3,
+          "stretch": 1
+        },
+        {
+          "relationship": {
+            "id": "c-api-db",
+            "from": "backend_api",
+            "to": "postgres_db",
+            "label": "EF Core / SQL",
+            "collectionIndex": 9,
+            "artifactIndex": 10
+          },
+          "bends": 3,
+          "stretch": 1
+        }
+      ],
+      "truncated": false
+    },
+    "hints": [
+      "admin_dashboard → signalr_hub needs 3 bends: move node admin_dashboard or signalr_hub so they share a row or column with matching centers, or sit diagonally with a clear corner.",
+      "backend_api → postgres_db needs 3 bends: move node backend_api or postgres_db so they share a row or column with matching centers, or sit diagonally with a clear corner."
+    ],
+    "repair": "Trace these relationships at the desktop viewport. For Architecture, use references/architecture-layout-repair.md: reflow a blocked main path or tangled connected scene, and repair an isolated defect locally only when the surrounding composition is accepted. Preserve all semantic content and user-fixed geometry. Rerun finalize once after the edit."
+  }
+}

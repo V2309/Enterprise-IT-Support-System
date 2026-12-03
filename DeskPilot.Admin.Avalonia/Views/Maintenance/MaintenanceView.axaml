@@ -1,0 +1,229 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:DeskPilot.Admin.Avalonia.ViewModels"
+             xmlns:dto="using:DeskPilot.Shared.DTO"
+             xmlns:h="using:DeskPilot.Admin.Avalonia.Helpers"
+             xmlns:common="using:DeskPilot.Admin.Avalonia.Views.Common"
+             xmlns:conv="using:DeskPilot.Admin.Avalonia.Converters"
+             mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="700"
+             x:Class="DeskPilot.Admin.Avalonia.Views.MaintenanceView"
+             x:DataType="vm:DashboardViewModel">
+
+    <Grid RowDefinitions="Auto,Auto,Auto,*">
+        <!-- 1. HEADER & ACTIONS -->
+        <DockPanel Grid.Row="0" Margin="0,0,0,18">
+            <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
+                <TextBlock Text="Lịch Bảo Trì Định Kỳ" Classes="pageTitle"/>
+                <TextBlock Text="Quản lý kế hoạch bảo dưỡng phần cứng, cập nhật hệ thống và theo dõi tiến độ nghiệm thu"
+                           Classes="pageSubtitle"/>
+            </StackPanel>
+
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Spacing="8">
+                <Button Classes="btnGhost" Content="↻ Làm mới" Click="BtnRefresh_Click"/>
+                <Button Classes="btnPrimary" Content="+ Lên kế hoạch" Click="BtnAddMaintenance_Click"/>
+            </StackPanel>
+        </DockPanel>
+
+        <!-- 2. KPI SUMMARY CARDS -->
+        <Grid Grid.Row="1" ColumnDefinitions="*,*,*,*" Margin="0,0,0,16">
+            <Border Grid.Column="0" Classes="kpiCard" Margin="0,0,12,0">
+                <StackPanel Orientation="Horizontal" Spacing="13">
+                    <Border Width="42" Height="42" CornerRadius="11" Background="{StaticResource BrandTint}">
+                        <PathIcon Data="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"
+                                  Foreground="{StaticResource BrandPrimary}" Width="17" Height="17"/>
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Tổng kế hoạch" Classes="kpiLabel"/>
+                        <TextBlock Text="{Binding MaintenanceSchedules.Count}" Classes="kpiValue" Margin="0,1,0,0"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="1" Classes="kpiCard" Margin="0,0,12,0">
+                <StackPanel Orientation="Horizontal" Spacing="13">
+                    <Border Width="42" Height="42" CornerRadius="11" Background="{StaticResource VioletTint}">
+                        <PathIcon Data="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"
+                                  Foreground="{StaticResource VioletPrimary}" Width="17" Height="17"/>
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Chờ thực hiện" Classes="kpiLabel"/>
+                        <TextBlock Text="Đang theo dõi" FontSize="15" FontWeight="Bold" Foreground="{StaticResource VioletPrimary}" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="2" Classes="kpiCard" BorderBrush="{StaticResource DangerBorder}" Margin="0,0,12,0">
+                <StackPanel Orientation="Horizontal" Spacing="13">
+                    <Border Width="42" Height="42" CornerRadius="11" Background="{StaticResource DangerTint}">
+                        <PathIcon Data="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"
+                                  Foreground="{StaticResource DangerPrimary}" Width="17" Height="17"/>
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Quá hạn" Classes="kpiLabel"/>
+                        <TextBlock Text="Cần xử lý" FontSize="15" FontWeight="Bold" Foreground="{StaticResource DangerPrimary}" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="3" Classes="kpiCard">
+                <StackPanel Orientation="Horizontal" Spacing="13">
+                    <Border Width="42" Height="42" CornerRadius="11" Background="{StaticResource SuccessTint}">
+                        <PathIcon Data="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"
+                                  Foreground="{StaticResource SuccessPrimary}" Width="17" Height="17"/>
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Đã hoàn tất" Classes="kpiLabel"/>
+                        <TextBlock Text="Đã nghiệm thu" FontSize="15" FontWeight="Bold" Foreground="{StaticResource SuccessPrimary}" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- 3. TOOLBAR -->
+        <Border Grid.Row="2" Classes="toolbar" Margin="0,0,0,16">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+                <Border Classes="searchPill" Width="280">
+                    <Grid ColumnDefinitions="Auto,*">
+                        <PathIcon Grid.Column="0" Data="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"
+                                  Foreground="{StaticResource InkMuted}" Width="13" Height="13" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                        <TextBox x:Name="TxtSearch" Grid.Column="1" Classes="searchInput"
+                                 FontSize="12.5" VerticalContentAlignment="Center"
+                                 PlaceholderText="Tìm theo tiêu đề, kỹ thuật viên..."/>
+                    </Grid>
+                </Border>
+
+                <ComboBox x:Name="CmbDepartment" Height="36" Width="165" VerticalContentAlignment="Center" FontSize="12" SelectedIndex="0">
+                    <ComboBoxItem Content="Tất cả phòng ban"/>
+                    <ComboBoxItem Content="Kế toán"/>
+                    <ComboBoxItem Content="Kinh doanh"/>
+                    <ComboBoxItem Content="Kỹ thuật"/>
+                    <ComboBoxItem Content="Nhân sự"/>
+                    <ComboBoxItem Content="Marketing"/>
+                    <ComboBoxItem Content="Ban giám đốc"/>
+                </ComboBox>
+
+                <ComboBox x:Name="CmbStatus" Height="36" Width="165" VerticalContentAlignment="Center" FontSize="12" SelectedIndex="0">
+                    <ComboBoxItem Content="Tất cả trạng thái"/>
+                    <ComboBoxItem Content="Lên kế hoạch" Tag="Planned"/>
+                    <ComboBoxItem Content="Đang tiến hành" Tag="InProgress"/>
+                    <ComboBoxItem Content="Đã hoàn tất" Tag="Completed"/>
+                    <ComboBoxItem Content="Quá hạn" Tag="Overdue"/>
+                    <ComboBoxItem Content="Đã hủy" Tag="Cancelled"/>
+                </ComboBox>
+
+                <Border Background="{StaticResource DangerTint}" BorderBrush="{StaticResource DangerBorder}" BorderThickness="1"
+                        CornerRadius="9" Padding="11,0" Height="36" VerticalAlignment="Center">
+                    <CheckBox x:Name="ChkOverdueOnly" Content="Chỉ hiện quá hạn"
+                              VerticalAlignment="Center" FontSize="12"
+                              Foreground="{StaticResource DangerPrimary}" FontWeight="SemiBold"/>
+                </Border>
+
+                <Button Classes="btnPrimary" Content="Lọc dữ liệu" Height="36" Click="BtnFilter_Click"/>
+            </StackPanel>
+        </Border>
+
+        <!-- 4. DATA TABLE -->
+        <Border Grid.Row="3" Classes="tableCard">
+            <Grid RowDefinitions="*,Auto">
+                <DataGrid Grid.Row="0" ItemsSource="{Binding MaintenancePager.PagedItems}" AutoGenerateColumns="False"
+                          IsReadOnly="True" GridLinesVisibility="Horizontal" HeadersVisibility="Column"
+                          RowHeight="52">
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Width="54" CanUserSort="False">
+                            <DataGridTemplateColumn.Header>
+                                <Border Width="38" VerticalAlignment="Center">
+                                    <CheckBox Classes="gridCheck" Click="ChkSelectAll_Click" ToolTip.Tip="Chọn tất cả trang này"/>
+                                </Border>
+                            </DataGridTemplateColumn.Header>
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="h:MaintenanceRow">
+                                    <CheckBox Classes="gridCheck" IsChecked="{Binding IsSelected, Mode=TwoWay}"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <DataGridTemplateColumn Header="KẾ HOẠCH &amp; THIẾT BỊ" Width="2*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="h:MaintenanceRow">
+                                    <StackPanel VerticalAlignment="Center" Margin="8,0">
+                                        <TextBlock Text="{Binding Item.Title}" FontWeight="SemiBold" FontSize="12.5" Foreground="{StaticResource InkPrimary}"/>
+                                        <TextBlock Text="{Binding Item.TargetDisplay}" FontSize="11" Foreground="{StaticResource InkTertiary}" Margin="0,1,0,0"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <DataGridTextColumn Header="PHÒNG BAN" Binding="{Binding Item.Department}" Width="115"/>
+
+                        <DataGridTemplateColumn Header="LOẠI &amp; CHU KỲ" Width="1.2*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="h:MaintenanceRow">
+                                    <StackPanel VerticalAlignment="Center" Margin="8,0">
+                                        <TextBlock Text="{Binding Item.MaintenanceTypeDisplay}" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource InkSecondary}"/>
+                                        <TextBlock Text="{Binding Item.FrequencyDisplay}" FontSize="10.5" Foreground="{StaticResource InkMuted}" Margin="0,1,0,0"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <DataGridTemplateColumn Header="THỜI GIAN DỰ KIẾN" Width="140">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="h:MaintenanceRow">
+                                    <StackPanel VerticalAlignment="Center" Margin="8,0">
+                                        <TextBlock Text="{Binding Item.DueDateFormatted}" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource InkPrimary}"/>
+                                        <TextBlock Text="Đã quá hạn!" FontSize="10" FontWeight="Bold" Foreground="{StaticResource DangerPrimary}" IsVisible="{Binding Item.IsOverdue}"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <DataGridTextColumn Header="PHỤ TRÁCH" Binding="{Binding Item.AssignedTechnician}" Width="120"/>
+
+                        <DataGridTemplateColumn Header="TRẠNG THÁI" Width="130">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="h:MaintenanceRow">
+                                    <Border CornerRadius="8" Padding="9,3" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="8,0" BorderThickness="1"
+                                            Background="{Binding Item.Status, Converter={x:Static conv:StatusBrushConverter.Background}}"
+                                            BorderBrush="{Binding Item.Status, Converter={x:Static conv:StatusBrushConverter.Border}}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                            <Ellipse Width="6" Height="6" Fill="{Binding Item.Status, Converter={x:Static conv:StatusBrushConverter.Dot}}" VerticalAlignment="Center"/>
+                                            <TextBlock Text="{Binding Item.StatusDisplay}" FontSize="11" FontWeight="SemiBold"
+                                                       Foreground="{Binding Item.Status, Converter={x:Static conv:StatusBrushConverter.Foreground}}"/>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <DataGridTemplateColumn Header="THAO TÁC" Width="125">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="h:MaintenanceRow">
+                                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="4,0">
+                                        <Button Width="30" Height="30" Padding="0" Background="{StaticResource SuccessTint}" CornerRadius="8"
+                                                BorderThickness="0" Cursor="Hand" Click="BtnCompleteRow_Click" ToolTip.Tip="Nghiệm thu bảo trì">
+                                            <PathIcon Data="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"
+                                                      Width="13" Height="13" Foreground="{StaticResource SuccessPrimary}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Button>
+                                        <Button Width="30" Height="30" Padding="0" Background="{StaticResource SurfaceMutedBg}" CornerRadius="8"
+                                                BorderThickness="0" Cursor="Hand" Click="BtnEditRow_Click" ToolTip.Tip="Chỉnh sửa kế hoạch">
+                                            <PathIcon Data="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"
+                                                      Width="13" Height="13" Foreground="{StaticResource InkSecondary}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Button>
+                                        <Button Width="30" Height="30" Padding="0" Background="{StaticResource DangerTint}" CornerRadius="8"
+                                                BorderThickness="0" Cursor="Hand" Click="BtnDeleteRow_Click" ToolTip.Tip="Xóa kế hoạch">
+                                            <PathIcon Data="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
+                                                      Width="12" Height="12" Foreground="{StaticResource DangerPrimary}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Button>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+                <common:PaginationBar Grid.Row="1" DataContext="{Binding MaintenancePager}" BulkActionRequested="BtnBulkDelete_Click"/>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

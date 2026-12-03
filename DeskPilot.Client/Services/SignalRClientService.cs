@@ -1,13 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.IO;
-using System.Net.Http;
-using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.SignalR.Client;
-using Microsoft.Extensions.Configuration;
+using DeskPilot.Client.Helpers;
+using DeskPilot.Client.Models;
 using DeskPilot.Shared;
 using DeskPilot.Shared.DTO;
 
@@ -31,19 +29,11 @@ namespace DeskPilot.Client.Services
         // Sự kiện khi nhận được tin nhắn chat (từ IT hoặc do chính mình gửi được broadcast lại)
         public event Action<ChatMessageDto>? OnChatMessageReceived;
 
-        public SignalRClientService(RunbookExecutor runbookExecutor)
+        public SignalRClientService(ClientSettings settings, RunbookExecutor runbookExecutor)
         {
             _runbookExecutor = runbookExecutor;
-
-            var config = new ConfigurationBuilder()
-                .SetBasePath(AppContext.BaseDirectory)
-                .AddJsonFile("appsettings.json", optional: false, reloadOnChange: false)
-                .AddJsonFile("appsettings.local.json", optional: true, reloadOnChange: false)
-                .AddEnvironmentVariables("DESKPILOT_")
-                .Build();
-
-            _serverUrl = config["ServerSettings:HubUrl"] ?? "http://localhost:5000/supportHub";
-            _apiKey = config["ServerSettings:ApiKey"] ?? string.Empty;
+            _serverUrl = settings.HubUrl;
+            _apiKey = settings.ApiKey;
 
             if (string.IsNullOrWhiteSpace(_apiKey))
             {
@@ -126,7 +116,7 @@ namespace DeskPilot.Client.Services
                     OnStatusChanged?.Invoke("Đang kết nối Server...");
                     if (await TryStartAsync())
                     {
-                        OnStatusChanged?.Invoke("Đã kết nối Server");
+                        OnStatusChanged?.Invoke(AppConstants.ConnectedStatusText);
                         break;
                     }
 
@@ -206,52 +196,6 @@ namespace DeskPilot.Client.Services
             }
         }
 
-        public string ServerBaseUrl => _serverUrl.Replace("/supportHub", "", StringComparison.OrdinalIgnoreCase);
-
-        // Tải ảnh từ Stream lên ImageKit qua endpoint Server
-        public async Task<string> UploadImageStreamAsync(Stream stream, string fileName)
-        {
-            using var httpClient = new HttpClient();
-            if (!string.IsNullOrEmpty(_apiKey))
-            {
-                httpClient.DefaultRequestHeaders.Add("X-Api-Key", _apiKey);
-            }
-
-            using var form = new MultipartFormDataContent();
-            var streamContent = new StreamContent(stream);
-            form.Add(streamContent, "file", fileName);
-
-            var uploadEndpoint = $"{ServerBaseUrl.TrimEnd('/')}/api/chat/upload";
-            var response = await httpClient.PostAsync(uploadEndpoint, form);
-            var content = await response.Content.ReadAsStringAsync();
-
-            if (!response.IsSuccessStatusCode)
-            {
-                throw new InvalidOperationException($"Lỗi khi tải ảnh lên server: {response.StatusCode} - {content}");
-            }
-
-            using var doc = JsonDocument.Parse(content);
-            if (doc.RootElement.TryGetProperty("url", out var urlElement))
-            {
-                var url = urlElement.GetString();
-                if (!string.IsNullOrEmpty(url)) return url;
-            }
-
-            throw new InvalidOperationException("Server không trả về URL hình ảnh hợp lệ.");
-        }
-
-        // Tải ảnh từ file lên ImageKit qua endpoint Server
-        public async Task<string> UploadImageAsync(string filePath)
-        {
-            if (!File.Exists(filePath))
-            {
-                throw new FileNotFoundException("File hình ảnh không tồn tại.", filePath);
-            }
-
-            using var fileStream = File.OpenRead(filePath);
-            return await UploadImageStreamAsync(fileStream, Path.GetFileName(filePath));
-        }
-
         // Gửi tin nhắn chat từ nhân viên lên IT Support (hỗ trợ kèm ảnh ImageKit)
         public async Task<ChatMessageDto?> SendChatMessageAsync(string message, string? imageUrl = null)
         {
@@ -300,6 +244,20 @@ namespace DeskPilot.Client.Services
             {
                 Debug.WriteLine($"[SignalR Client] Không tải được lịch sử chat: {ex.Message}");
                 return new List<ChatMessageDto>();
+            }
+        }
+
+        // Báo cáo kết quả tự sửa lỗi theo gợi ý của AI Agent về Server
+        public async Task ReportCommandResultAsync(string commandName, bool isSuccess, string message)
+        {
+            if (_hubConnection?.State != HubConnectionState.Connected) return;
+            try
+            {
+                await _hubConnection.InvokeAsync("ReportCommandResult", Environment.MachineName, commandName, isSuccess, message);
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[SignalR Client] Không gửi được kết quả lệnh: {ex.Message}");
             }
         }
     }

@@ -1,0 +1,39 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="DeskPilot.Admin.Avalonia.Views.Maintenance.Dialogs.MaintenanceCompleteDialog">
+    <Border Width="480" Classes="modalCard" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel Spacing="14">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Left">
+                    <TextBlock Text="Nghiệm Thu Hoàn Tất Bảo Trì" FontSize="17" FontWeight="Bold" Foreground="{StaticResource InkPrimary}"/>
+                    <TextBlock x:Name="TxtCompleteSubtitle" Text="Ghi nhận kết quả sau khi thực hiện bảo trì"
+                               FontSize="12" Foreground="{StaticResource InkTertiary}" Margin="0,2,0,0"/>
+                </StackPanel>
+                <Button DockPanel.Dock="Right" Classes="btnIcon" Width="30" Height="30"
+                        HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnCancel_Click">
+                    <PathIcon Data="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
+                              Width="12" Height="12"/>
+                </Button>
+            </DockPanel>
+
+            <Border Height="1" Background="{StaticResource BorderHairline}"/>
+
+            <StackPanel>
+                <TextBlock Text="Người thực hiện" Classes="fieldLabel"/>
+                <TextBox x:Name="CompletePerformedBy" Height="38"/>
+            </StackPanel>
+
+            <StackPanel>
+                <TextBlock Text="Kết quả nghiệm thu / Đánh giá (*)" Classes="fieldLabel"/>
+                <TextBox x:Name="CompleteResultSummary"
+                         PlaceholderText="VD: Thiết bị hoạt động ổn định sau bảo dưỡng, nhiệt độ CPU giảm 15 độ C."
+                         Height="76" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" Padding="11,9"/>
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" Margin="0,8,0,0">
+                <Button Classes="btnGhost" Content="Hủy" Click="BtnCancel_Click"/>
+                <Button Classes="btnSuccess" Content="Xác nhận hoàn tất" Click="BtnSave_Click"/>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

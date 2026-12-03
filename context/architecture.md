@@ -126,7 +126,7 @@ DeskPilot/
 │   ├── MainWindow.xaml(.cs)    # Giao diện chính, Khung Chat trực tiếp + System Tray
 │   └── Assets/                 # Icon, hình ảnh
 │
-├── DeskPilot.Admin/            # WPF Dashboard (IT Admin)
+├── DeskPilot.Admin.Avalonia/            # Dashboard (IT Admin)
 │   ├── Services/
 │   │   ├── AdminApiClient.cs           # HTTP client gọi REST API
 │   │   └── ModalDialogService.cs       # In-app modal dialogs

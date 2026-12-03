@@ -59,6 +59,19 @@ namespace DeskPilot.Server.Controllers
             return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
         }
 
+        // POST api/devices/import
+        [HttpPost("import")]
+        public async Task<ActionResult<BulkImportResultDto>> Import([FromBody] List<DeviceUpsertRequest> requests, CancellationToken ct = default)
+        {
+            if (requests == null || requests.Count == 0)
+            {
+                return BadRequest(new { message = "Danh sách thiết bị import không được để trống." });
+            }
+
+            var result = await _deviceService.ImportAsync(requests, ct);
+            return Ok(result);
+        }
+
         // PUT api/devices/{id:guid}
         [HttpPut("{id:guid}")]
         public async Task<ActionResult<DeviceDto>> Update(Guid id, [FromBody] DeviceUpsertRequest request, CancellationToken ct = default)

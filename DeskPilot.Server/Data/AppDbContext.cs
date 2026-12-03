@@ -29,12 +29,60 @@ namespace DeskPilot.Server.Data
         // Bảng lưu lịch sử tin nhắn chat giữa IT và máy trạm
         public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
 
+        // Bảng quản lý mượn / trả thiết bị CNTT
+        public DbSet<DeviceBorrowRecord> DeviceBorrowRecords => Set<DeviceBorrowRecord>();
+
+        // Bảng lưu Idempotency key cho các hành động AI đã duyệt
+        public DbSet<AiIdempotencyRecord> AiIdempotencyRecords => Set<AiIdempotencyRecord>();
+
+        // Bảng lưu lịch sử trace & token/latency của AI Agent
+        public DbSet<AiAgentTrace> AiAgentTraces => Set<AiAgentTrace>();
+
+        // Bảng lưu bộ nhớ ngữ nghĩa dài hạn theo máy / toàn hệ thống
+        public DbSet<AiMemoryNote> AiMemoryNotes => Set<AiMemoryNote>();
+
+        // Bảng lưu kho kiến thức IT nội bộ (SOP/FAQ) và các đoạn vector cho Hybrid RAG
+        public DbSet<KnowledgeArticle> KnowledgeArticles => Set<KnowledgeArticle>();
+        public DbSet<KnowledgeChunk> KnowledgeChunks => Set<KnowledgeChunk>();
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
 
             // Tự động nạp cấu hình Fluent API từ Data/Configuration
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+
+            modelBuilder.Entity<AiIdempotencyRecord>(e =>
+            {
+                e.HasIndex(x => x.IdempotencyKey).IsUnique();
+                e.HasIndex(x => x.ExpiresAt);
+            });
+
+            modelBuilder.Entity<AiAgentTrace>(e =>
+            {
+                e.HasIndex(x => x.TraceId);
+                e.HasIndex(x => x.CreatedAt);
+            });
+
+            modelBuilder.Entity<AiMemoryNote>(e =>
+            {
+                e.HasIndex(x => new { x.ScopeKey, x.UpdatedAt });
+            });
+
+            modelBuilder.Entity<KnowledgeArticle>(e =>
+            {
+                e.HasIndex(x => new { x.IsActive, x.Category });
+                e.HasIndex(x => x.UpdatedAt);
+                e.HasMany(x => x.Chunks)
+                 .WithOne(c => c.Article)
+                 .HasForeignKey(c => c.ArticleId)
+                 .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<KnowledgeChunk>(e =>
+            {
+                e.HasIndex(x => new { x.ArticleId, x.ChunkIndex });
+            });
         }
     }
 }

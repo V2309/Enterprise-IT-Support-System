@@ -1,0 +1,133 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctrl="using:DeskPilot.Admin.Avalonia.Views.Dashboard.Controls"
+             x:Class="DeskPilot.Admin.Avalonia.Views.Dashboard.Dialogs.MachineMetricsDialog">
+    <Border Width="760" Classes="modalCard" Padding="26,24" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel Spacing="15">
+            <!-- Header -->
+            <DockPanel LastChildFill="True">
+                <StackPanel DockPanel.Dock="Left">
+                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <TextBlock x:Name="TxtModalMachineName" Text="Máy: PC-KT-001"
+                                   FontSize="18" FontWeight="Bold" Foreground="{StaticResource InkPrimary}"/>
+                        <Border Background="{StaticResource SuccessTint}" BorderBrush="{StaticResource SuccessBorder}"
+                                BorderThickness="1" CornerRadius="8" Padding="8,2.5" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                <Ellipse Width="6" Height="6" Fill="{StaticResource SuccessPrimary}" VerticalAlignment="Center"/>
+                                <TextBlock Text="LIVE • 3s" FontSize="10" FontWeight="Bold"
+                                           Foreground="{StaticResource SuccessPrimary}" LetterSpacing="0.5"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                    <TextBlock x:Name="TxtModalMachineSub" Text="Nhân viên: Nguyễn Văn A • RAM: 16 GB • Ổ C: 256 GB"
+                               FontSize="12" Foreground="{StaticResource InkTertiary}" Margin="0,3,0,0"/>
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Top">
+                    <Button Classes="btnAi" Content="Task Manager &amp; Lệnh" Padding="12,6" FontSize="12"
+                            Click="BtnOpenTaskManager_Click"/>
+                    <Button Classes="btnGhost" Content="✕ Đóng" Padding="12,6"
+                            Click="BtnClose_Click"/>
+                </StackPanel>
+            </DockPanel>
+
+            <!-- 4 KPI Cards (no clipping on Disk) -->
+            <Grid ColumnDefinitions="*,*,*,*">
+                <Border Grid.Column="0" Background="{StaticResource SurfaceSubtleBg}" BorderBrush="{StaticResource BorderSubtle}"
+                        BorderThickness="1" CornerRadius="11" Padding="13,10" Margin="0,0,6,0">
+                    <StackPanel>
+                        <TextBlock Text="CPU Hiện Tại" FontSize="10.5" FontWeight="Medium" Foreground="{StaticResource InkTertiary}"/>
+                        <TextBlock x:Name="TxtModalCurrentCpu" Text="0.0%" FontSize="20" FontWeight="Bold"
+                                   Foreground="{StaticResource BrandPrimary}" Margin="0,2,0,0"/>
+                        <TextBlock x:Name="TxtModalAvgCpu" Text="TB: 0.0%" FontSize="10.5" Foreground="{StaticResource InkMuted}" Margin="0,1,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1" Background="{StaticResource SurfaceSubtleBg}" BorderBrush="{StaticResource BorderSubtle}"
+                        BorderThickness="1" CornerRadius="11" Padding="13,10" Margin="3,0,3,0">
+                    <StackPanel>
+                        <TextBlock Text="RAM Hiện Tại" FontSize="10.5" FontWeight="Medium" Foreground="{StaticResource InkTertiary}"/>
+                        <TextBlock x:Name="TxtModalCurrentRam" Text="0.0%" FontSize="20" FontWeight="Bold"
+                                   Foreground="{StaticResource VioletPrimary}" Margin="0,2,0,0"/>
+                        <TextBlock x:Name="TxtModalAvgRam" Text="TB: 0.0%" FontSize="10.5" Foreground="{StaticResource InkMuted}" Margin="0,1,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="2" Background="{StaticResource SurfaceSubtleBg}" BorderBrush="{StaticResource BorderSubtle}"
+                        BorderThickness="1" CornerRadius="11" Padding="13,10" Margin="3,0,3,0">
+                    <StackPanel>
+                        <TextBlock Text="Đỉnh RAM" FontSize="10.5" FontWeight="Medium" Foreground="{StaticResource InkTertiary}"/>
+                        <TextBlock x:Name="TxtModalPeakRam" Text="0.0%" FontSize="20" FontWeight="Bold"
+                                   Foreground="{StaticResource WarningPrimary}" Margin="0,2,0,0"/>
+                        <TextBlock Text="Trong phiên theo dõi" FontSize="10.5" Foreground="{StaticResource InkMuted}" Margin="0,1,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="3" Background="{StaticResource SurfaceSubtleBg}" BorderBrush="{StaticResource BorderSubtle}"
+                        BorderThickness="1" CornerRadius="11" Padding="13,10" Margin="6,0,0,0">
+                    <StackPanel>
+                        <TextBlock Text="Ổ Đĩa C" FontSize="10.5" FontWeight="Medium" Foreground="{StaticResource InkTertiary}"/>
+                        <TextBlock x:Name="TxtModalDiskStatus" Text="0.0%" FontSize="20" FontWeight="Bold"
+                                   Foreground="{StaticResource SuccessPrimary}" Margin="0,2,0,0"/>
+                        <TextBlock x:Name="TxtModalDiskFree" Text="Trống: 0.0 GB" FontSize="10.5"
+                                   Foreground="{StaticResource InkMuted}" Margin="0,1,0,0"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Live Streaming Multi-Line Chart -->
+            <Border Background="{StaticResource SurfaceBg}" BorderBrush="{StaticResource BorderSubtle}"
+                    BorderThickness="1" CornerRadius="12" Padding="16,13,16,10">
+                <StackPanel Spacing="10">
+                    <DockPanel LastChildFill="False">
+                        <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
+                            <TextBlock Text="Biểu Đồ Hiệu Năng Thời Gian Thực" Classes="sectionTitle"/>
+                            <TextBlock Text="Di chuột vào biểu đồ để xem chi tiết từng mốc • Bấm nhãn bên phải để bật/tắt đường"
+                                       FontSize="10.5" Foreground="{StaticResource InkMuted}" Margin="0,1,0,0"/>
+                        </StackPanel>
+
+                        <!-- Interactive Series Toggle Pills -->
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <ToggleButton x:Name="TglCpu" IsChecked="True" Click="SeriesToggle_Click"
+                                          Padding="9,4" CornerRadius="8" Cursor="Hand"
+                                          Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1">
+                                <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                    <Ellipse Width="7" Height="7" Fill="#2563EB" VerticalAlignment="Center"/>
+                                    <TextBlock Text="CPU" FontSize="11" FontWeight="SemiBold" Foreground="#1D4ED8"/>
+                                </StackPanel>
+                            </ToggleButton>
+
+                            <ToggleButton x:Name="TglRam" IsChecked="True" Click="SeriesToggle_Click"
+                                          Padding="9,4" CornerRadius="8" Cursor="Hand"
+                                          Background="#F5F3FF" BorderBrush="#DDD6FE" BorderThickness="1">
+                                <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                    <Ellipse Width="7" Height="7" Fill="#7C3AED" VerticalAlignment="Center"/>
+                                    <TextBlock Text="RAM" FontSize="11" FontWeight="SemiBold" Foreground="#6D28D9"/>
+                                </StackPanel>
+                            </ToggleButton>
+
+                            <ToggleButton x:Name="TglDisk" IsChecked="True" Click="SeriesToggle_Click"
+                                          Padding="9,4" CornerRadius="8" Cursor="Hand"
+                                          Background="#ECFDF5" BorderBrush="#A7F3D0" BorderThickness="1">
+                                <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                    <Ellipse Width="7" Height="7" Fill="#10B981" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Ổ C" FontSize="11" FontWeight="SemiBold" Foreground="#047857"/>
+                                </StackPanel>
+                            </ToggleButton>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <ctrl:RealtimeMetricsChart x:Name="LiveChart" Height="215" HorizontalAlignment="Stretch"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Recent Samples Table -->
+            <StackPanel Spacing="8">
+                <TextBlock Text="Các Mốc Đo Gần Nhất" Classes="sectionTitle"/>
+                <Border Background="{StaticResource SurfaceSubtleBg}" BorderBrush="{StaticResource BorderSubtle}"
+                        BorderThickness="1" CornerRadius="11" Padding="14,10">
+                    <StackPanel x:Name="RecentSamplesStack" Spacing="5"/>
+                </Border>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

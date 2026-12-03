@@ -1,0 +1,374 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "DeskPilot — Enterprise IT Support Architecture",
+    "output": "context/docs/architecture.html",
+    "quality_profile": "showcase",
+    "views": [
+      {
+        "id": "view-all",
+        "label": "Toàn bộ kiến trúc",
+        "focus": ["user_employee", "user_it_admin", "client_agent", "admin_dashboard", "signalr_hub", "backend_api", "postgres_db"]
+      },
+      {
+        "id": "view-realtime",
+        "label": "Giám sát & Điều khiển",
+        "focus": ["user_employee", "client_agent", "client_runbook", "signalr_hub", "state_cache", "admin_dashboard"]
+      },
+      {
+        "id": "view-management",
+        "label": "Quản trị & Lưu trữ",
+        "focus": ["user_it_admin", "admin_dashboard", "backend_api", "postgres_db", "imagekit_cdn", "api_security"]
+      }
+    ],
+    "repository": {
+      "url": "https://github.com/V2309/Enterprise-IT-Support-System.git",
+      "provider": "github",
+      "revision": "52bc591c05bb3edbc8c341a7dcda999db5c780c2"
+    }
+  },
+  "components": [
+    {
+      "id": "user_employee",
+      "type": "external",
+      "icon": "person",
+      "label": "Nhân viên văn phòng",
+      "sublabel": "Máy trạm Windows",
+      "pos": [40, 240],
+      "size": [140, 64],
+      "explanation": "Nhân viên văn phòng sử dụng máy trạm Windows, theo dõi cảnh báo từ khay hệ thống, báo lỗi 1-click hoặc chat trực tiếp với IT khi gặp sự cố."
+    },
+    {
+      "id": "user_it_admin",
+      "type": "external",
+      "icon": "person",
+      "label": "Kỹ thuật viên IT",
+      "sublabel": "IT Support Admin",
+      "pos": [40, 420],
+      "size": [140, 64],
+      "explanation": "Kỹ thuật viên IT theo dõi tình trạng dàn máy thời gian thực trên dashboard, xử lý phiếu sự cố và gửi lệnh điều khiển từ xa."
+    },
+    {
+      "id": "client_runbook",
+      "type": "backend",
+      "label": "Runbook Executor",
+      "sublabel": "Spooler / DNS Service",
+      "pos": [310, 90],
+      "size": [150, 64],
+      "explanation": "Bộ thực thi kịch bản can thiệp hệ thống máy trạm như Restart Print Spooler, Flush DNS theo chỉ thị từ Admin hoặc tự chẩn đoán.",
+      "sources": [
+        {
+          "path": "DeskPilot.Client/Services/RunbookExecutor.cs",
+          "line": 15,
+          "end_line": 40,
+          "label": "Runbook Executor"
+        }
+      ]
+    },
+    {
+      "id": "client_agent",
+      "type": "frontend",
+      "label": "DeskPilot Client",
+      "sublabel": "WPF Agent (.NET 10)",
+      "pos": [310, 240],
+      "size": [150, 64],
+      "explanation": "Ứng dụng Agent chạy ngầm trên máy trạm, thu thập CPU/RAM/Disk định kỳ 3 giây, gửi heartbeat qua SignalR và tiếp nhận lệnh điều khiển.",
+      "sources": [
+        {
+          "path": "DeskPilot.Client/Services/SignalRClientService.cs",
+          "line": 16,
+          "end_line": 50,
+          "label": "SignalR Client Service"
+        }
+      ]
+    },
+    {
+      "id": "admin_dashboard",
+      "type": "frontend",
+      "label": "DeskPilot Admin",
+      "sublabel": "WPF / Avalonia UI",
+      "pos": [310, 420],
+      "size": [150, 64],
+      "explanation": "Bàn điều hành IT Admin: giám sát dashboard metrics, nhận cảnh báo thời gian thực, duyệt ticket sự cố, phát lệnh từ xa và quản trị tài sản IT.",
+      "sources": [
+        {
+          "path": "DeskPilot.Admin/ViewModels/DashboardViewModel.cs",
+          "line": 40,
+          "end_line": 50,
+          "label": "Admin Dashboard Core"
+        }
+      ]
+    },
+    {
+      "id": "state_cache",
+      "type": "database",
+      "label": "Machine State Cache",
+      "sublabel": "In-Memory RAM Store",
+      "pos": [600, 90],
+      "size": [150, 64],
+      "explanation": "Lưu trữ tức thời metrics phần cứng và trạng thái online/offline của hàng trăm máy trạm trong RAM để phản hồi real-time độ trễ thấp.",
+      "sources": [
+        {
+          "path": "DeskPilot.Server/Program.cs",
+          "line": 35,
+          "end_line": 35,
+          "label": "Singleton Cache DI"
+        }
+      ]
+    },
+    {
+      "id": "signalr_hub",
+      "type": "messagebus",
+      "label": "SupportHub SignalR",
+      "sublabel": "WebSocket :5000",
+      "pos": [600, 240],
+      "size": [150, 64],
+      "explanation": "Trung tâm điều phối thời gian thực hai chiều giữa Client, Server và Admin. Quản lý các nhóm kết nối máy trạm và nhóm IT Admin.",
+      "sources": [
+        {
+          "path": "DeskPilot.Server/Hubs/SupportHub.cs",
+          "line": 13,
+          "end_line": 50,
+          "label": "SupportHub Logic"
+        }
+      ]
+    },
+    {
+      "id": "backend_api",
+      "type": "backend",
+      "label": "Backend API Server",
+      "sublabel": "ASP.NET Core Minimal API",
+      "pos": [600, 420],
+      "size": [150, 64],
+      "explanation": "Máy chủ API trung tâm: xử lý nghiệp vụ quản lý thiết bị, công cụ, lịch bảo trì, nhật ký hành động và cấp quyền xác thực qua API Key.",
+      "sources": [
+        {
+          "path": "DeskPilot.Server/Program.cs",
+          "line": 34,
+          "end_line": 48,
+          "label": "Service Registrations"
+        }
+      ]
+    },
+    {
+      "id": "bg_service",
+      "type": "backend",
+      "label": "Heartbeat Monitor",
+      "sublabel": "Sweep & Flush DB",
+      "pos": [870, 90],
+      "size": [150, 64],
+      "explanation": "HostedService chạy ngầm quét kiểm tra timeout máy trạm mỗi 5 giây và định kỳ gom ghi trạng thái xuống database mỗi 30 giây.",
+      "sources": [
+        {
+          "path": "DeskPilot.Server/Services/Background/HeartbeatMonitorService.cs",
+          "line": 9,
+          "end_line": 35,
+          "label": "Hosted Service Loop"
+        }
+      ]
+    },
+    {
+      "id": "postgres_db",
+      "type": "database",
+      "label": "PostgreSQL Database",
+      "sublabel": "EF Core / Docker :5432",
+      "pos": [870, 240],
+      "size": [150, 64],
+      "explanation": "Cơ sở dữ liệu quan hệ lưu trữ dữ liệu máy trạm, ticket, nhật ký thao tác (action logs), danh mục thiết bị, công cụ và tin nhắn chat.",
+      "sources": [
+        {
+          "path": "DeskPilot.Server/Data/AppDbContext.cs",
+          "line": 7,
+          "end_line": 20,
+          "label": "AppDbContext Tables"
+        }
+      ]
+    },
+    {
+      "id": "api_security",
+      "type": "security",
+      "label": "API Key Security",
+      "sublabel": "FixedTimeEquals / RBAC",
+      "pos": [870, 420],
+      "size": [150, 64],
+      "explanation": "Cơ chế bảo vệ API và WebSocket bằng khóa bí mật X-Api-Key với 2 vai trò Admin và Agent riêng biệt, chống tấn công timing.",
+      "sources": [
+        {
+          "path": "DeskPilot.Server/Security/ApiKeyAuth.cs",
+          "line": 27,
+          "end_line": 48,
+          "label": "API Key Validator"
+        }
+      ]
+    },
+    {
+      "id": "imagekit_cdn",
+      "type": "cloud",
+      "label": "ImageKit CDN",
+      "sublabel": "Cloud Media Storage",
+      "pos": [600, 560],
+      "size": [150, 64],
+      "explanation": "Lưu trữ đám mây và tối ưu hóa hình ảnh đính kèm minh chứng lỗi hoặc tài sản IT trong các phiên chat hỗ trợ kỹ thuật.",
+      "sources": [
+        {
+          "path": "DeskPilot.Server/Program.cs",
+          "line": 44,
+          "end_line": 47,
+          "label": "ImageKit Setup"
+        }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Môi Trường Máy Trạm (Client Endpoints)",
+      "wraps": ["client_agent", "client_runbook"]
+    },
+    {
+      "kind": "region",
+      "label": "Hạ Tầng Máy Chủ DeskPilot (Server & Services)",
+      "wraps": ["signalr_hub", "backend_api", "state_cache", "bg_service", "postgres_db", "api_security"]
+    }
+  ],
+  "connections": [
+    {
+      "id": "c-user-client",
+      "from": "user_employee",
+      "to": "client_agent",
+      "label": "Tương tác / Báo lỗi",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "c-admin-user",
+      "from": "user_it_admin",
+      "to": "admin_dashboard",
+      "label": "Điều hành IT",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "c-client-runbook",
+      "from": "client_agent",
+      "to": "client_runbook",
+      "label": "Kích hoạt sửa lỗi",
+      "variant": "default",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "c-client-hub",
+      "from": "client_agent",
+      "to": "signalr_hub",
+      "label": "Heartbeat & Commands",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "c-admin-rest",
+      "from": "admin_dashboard",
+      "to": "backend_api",
+      "label": "REST API / CRUD",
+      "variant": "default",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "c-admin-hub",
+      "from": "admin_dashboard",
+      "to": "signalr_hub",
+      "label": "Lệnh điều khiển",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "bottom"
+    },
+    {
+      "id": "c-hub-cache",
+      "from": "signalr_hub",
+      "to": "state_cache",
+      "label": "Upsert RAM",
+      "variant": "default",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "c-hub-bg",
+      "from": "signalr_hub",
+      "to": "bg_service",
+      "label": "Offline Events",
+      "variant": "default",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "c-bg-db",
+      "from": "bg_service",
+      "to": "postgres_db",
+      "label": "Gom ghi DB (30s)",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "c-api-db",
+      "from": "backend_api",
+      "to": "postgres_db",
+      "label": "EF Core / SQL",
+      "variant": "default",
+      "fromSide": "right",
+      "toSide": "bottom"
+    },
+    {
+      "id": "c-api-security",
+      "from": "backend_api",
+      "to": "api_security",
+      "label": "Xác thực API Key",
+      "variant": "security",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "c-api-imagekit",
+      "from": "backend_api",
+      "to": "imagekit_cdn",
+      "label": "Upload ảnh chat",
+      "variant": "default",
+      "fromSide": "bottom",
+      "toSide": "top"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Frontend & Agent Layer",
+      "items": [
+        "DeskPilot Client (WPF) chạy ngầm khay hệ thống, thu thập CPU/RAM/Disk mỗi 3s",
+        "DeskPilot Admin (WPF/Avalonia) quản trị tập trung, điều khiển từ xa và quản lý ticket",
+        "Runbook Executor tự động thực thi kịch bản sửa lỗi Spooler, DNS cục bộ"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Core Server & Realtime Processing",
+      "items": [
+        "SignalR SupportHub điều phối truyền thông 2 chiều qua WebSocket :5000",
+        "Machine State Cache lưu trạng thái trong RAM đảm bảo phản hồi tức thì",
+        "HeartbeatMonitorService quét offline sau 15s và gom ghi DB định kỳ mỗi 30s"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Storage, Security & Cloud CDN",
+      "items": [
+        "PostgreSQL (Docker + EF Core) lưu trữ dữ liệu bền vững theo chuẩn snake_case",
+        "ImageKit CDN lưu trữ và phân phối hình ảnh minh chứng sự cố trong chat",
+        "API Key Security (FixedTimeEquals) phân quyền nghiêm ngặt giữa Admin và Agent"
+      ]
+    }
+  ]
+}

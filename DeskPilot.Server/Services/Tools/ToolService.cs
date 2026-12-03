@@ -1,6 +1,7 @@
 using DeskPilot.Server.Data;
 using DeskPilot.Server.Models;
 using DeskPilot.Server.Models.Enums;
+using DeskPilot.Server.Services.Common;
 using DeskPilot.Shared.DTO;
 using Microsoft.EntityFrameworkCore;
 
@@ -37,12 +38,12 @@ namespace DeskPilot.Server.Services
 
             if (!string.IsNullOrWhiteSpace(search))
             {
-                var s = search.Trim().ToLower();
+                var pattern = $"%{search.Trim()}%";
                 query = query.Where(t =>
-                    t.Code.ToLower().Contains(s) ||
-                    t.Name.ToLower().Contains(s) ||
-                    t.Description.ToLower().Contains(s) ||
-                    t.Author.ToLower().Contains(s));
+                    EF.Functions.ILike(t.Code, pattern) ||
+                    EF.Functions.ILike(t.Name, pattern) ||
+                    EF.Functions.ILike(t.Description, pattern) ||
+                    EF.Functions.ILike(t.Author, pattern));
             }
 
             var tools = await query
@@ -72,7 +73,7 @@ namespace DeskPilot.Server.Services
             {
                 Code = request.Code.Trim().ToUpperInvariant(),
                 Name = request.Name.Trim(),
-                Category = ParseEnum(request.Category, ToolCategory.System),
+                Category = EnumParser.ParseOrDefault(request.Category, ToolCategory.System),
                 Description = request.Description?.Trim() ?? string.Empty,
                 CommandOrScript = request.CommandOrScript.Trim(),
                 DefaultParameters = request.DefaultParameters?.Trim(),
@@ -91,6 +92,67 @@ namespace DeskPilot.Server.Services
             return ToDto(tool);
         }
 
+        public async Task<BulkImportResultDto> ImportAsync(List<ToolUpsertRequest> requests, CancellationToken ct = default)
+        {
+            var result = new BulkImportResultDto { TotalCount = requests.Count };
+            if (requests.Count == 0) return result;
+
+            var existingCodes = new HashSet<string>(
+                await _db.Tools.AsNoTracking().Select(t => t.Code.ToLower()).ToListAsync(ct),
+                StringComparer.OrdinalIgnoreCase);
+
+            var now = DateTime.UtcNow;
+            var toAdd = new List<Tool>();
+
+            for (int i = 0; i < requests.Count; i++)
+            {
+                var req = requests[i];
+                int rowNum = i + 1;
+                var code = req.Code?.Trim().ToUpperInvariant() ?? string.Empty;
+                var name = req.Name?.Trim() ?? string.Empty;
+                var cmd = req.CommandOrScript?.Trim() ?? string.Empty;
+
+                if (string.IsNullOrEmpty(code) || string.IsNullOrEmpty(name) || string.IsNullOrEmpty(cmd))
+                {
+                    result.FailedCount++;
+                    result.Errors.Add($"Dòng {rowNum}: Thiếu Mã (Code), Tên (Name) hoặc Lệnh/Script (CommandOrScript).");
+                    continue;
+                }
+
+                if (!existingCodes.Add(code))
+                {
+                    result.SkippedCount++;
+                    result.Errors.Add($"Dòng {rowNum} ({code}): Mã công cụ đã tồn tại hoặc bị trùng trong file.");
+                    continue;
+                }
+
+                toAdd.Add(new Tool
+                {
+                    Code = code,
+                    Name = name,
+                    Category = EnumParser.ParseOrDefault(req.Category, ToolCategory.System),
+                    Description = req.Description?.Trim() ?? string.Empty,
+                    CommandOrScript = cmd,
+                    DefaultParameters = req.DefaultParameters?.Trim(),
+                    Version = string.IsNullOrWhiteSpace(req.Version) ? "1.0.0" : req.Version.Trim(),
+                    Author = string.IsNullOrWhiteSpace(req.Author) ? "IT Admin" : req.Author.Trim(),
+                    IsActive = req.IsActive,
+                    CreatedAt = now,
+                    UpdatedAt = now
+                });
+            }
+
+            if (toAdd.Count > 0)
+            {
+                _db.Tools.AddRange(toAdd);
+                await _db.SaveChangesAsync(ct);
+                result.ImportedCount = toAdd.Count;
+                _logger.LogInformation("[TOOL IMPORT] Đã import {Count} công cụ.", toAdd.Count);
+            }
+
+            return result;
+        }
+
         public async Task<ToolDto?> UpdateAsync(Guid id, ToolUpsertRequest request, CancellationToken ct = default)
         {
             var tool = await _db.Tools.FindAsync(new object[] { id }, ct);
@@ -98,7 +160,7 @@ namespace DeskPilot.Server.Services
 
             tool.Code = request.Code.Trim().ToUpperInvariant();
             tool.Name = request.Name.Trim();
-            tool.Category = ParseEnum(request.Category, ToolCategory.System);
+            tool.Category = EnumParser.ParseOrDefault(request.Category, ToolCategory.System);
             tool.Description = request.Description?.Trim() ?? string.Empty;
             tool.CommandOrScript = request.CommandOrScript.Trim();
             tool.DefaultParameters = request.DefaultParameters?.Trim();
@@ -124,12 +186,6 @@ namespace DeskPilot.Server.Services
 
             _logger.LogInformation("[TOOL] Đã xóa công cụ #{Id} - {Code}", id, tool.Code);
             return true;
-        }
-
-        private static TEnum ParseEnum<TEnum>(string? value, TEnum defaultValue) where TEnum : struct
-        {
-            if (string.IsNullOrWhiteSpace(value)) return defaultValue;
-            return Enum.TryParse<TEnum>(value, true, out var result) ? result : defaultValue;
         }
 
         private static ToolDto ToDto(Tool t) => new()
