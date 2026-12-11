@@ -51,7 +51,8 @@ namespace DeskPilot.Server.Services.Agent
             string targetMachineName,
             string commandName,
             string operatorName,
-            CancellationToken ct = default)
+            CancellationToken ct = default,
+            Guid? operatorUserId = null)
         {
             var command = RemoteCommands.Normalize(commandName)
                 ?? throw new HubException($"Lệnh không hợp lệ: {commandName}");
@@ -61,26 +62,46 @@ namespace DeskPilot.Server.Services.Agent
                 throw new HubException($"Máy {targetMachineName} đang offline, không thể gửi lệnh.");
             }
 
-            await DispatchCommandToMachineAsync(targetMachineName, command, operatorName, ct);
+            await DispatchCommandToMachineAsync(targetMachineName, command, operatorName, operatorUserId, ct);
         }
 
         public async Task<ActionLogDto?> ResolveTicketAsync(
             int ticketId,
             string operatorName,
-            CancellationToken ct = default)
+            CancellationToken ct = default,
+            Guid? operatorUserId = null)
         {
-            var log = await _ticketService.ResolveAsync(ticketId, operatorName);
+            var ticketInfo = await _ticketService.GetByIdAsync(ticketId, ct);
+            var log = await _ticketService.ResolveAsync(ticketId, operatorName, operatorUserId, ct);
             if (log == null) return null;
 
             await _hubContext.Clients.Group(SupportHub.AdminsGroup).SendAsync("TicketResolved", ticketId, ct);
             await _hubContext.Clients.Group(SupportHub.AdminsGroup).SendAsync("ReceiveNewActionLog", log, ct);
+
+            // Gửi thông báo đóng phiếu xuống máy trạm để hiện hộp thoại đánh giá CSAT 1–5 sao
+            var targetMachine = ticketInfo?.MachineName ?? log.TargetMachine;
+            if (!string.IsNullOrWhiteSpace(targetMachine))
+            {
+                var closedNotice = new TicketClosedNotificationDto
+                {
+                    TicketId = ticketId,
+                    MachineName = targetMachine,
+                    Description = ticketInfo?.Description ?? log.CommandName,
+                    ResolvedByName = operatorName,
+                    ResolvedAtUtc = DateTime.UtcNow
+                };
+                await _hubContext.Clients.Group(SupportHub.MachineGroup(targetMachine))
+                    .SendAsync("TicketClosedForRating", closedNotice, ct);
+            }
+
             return log;
         }
 
         public async Task<AdminAiExecuteActionResult> ExecutePendingActionAsync(
             AdminAiPendingAction action,
             string operatorName,
-            CancellationToken ct = default)
+            CancellationToken ct = default,
+            Guid? operatorUserId = null)
         {
             var key = string.IsNullOrWhiteSpace(action.IdempotencyKey) ? null : action.IdempotencyKey.Trim();
             if (key != null)
@@ -104,7 +125,7 @@ namespace DeskPilot.Server.Services.Agent
                 }
             }
 
-            var result = await ExecutePendingActionCoreAsync(action, operatorName, ct);
+            var result = await ExecutePendingActionCoreAsync(action, operatorName, operatorUserId, ct);
 
             if (key != null && result.IsSuccess)
             {
@@ -142,6 +163,7 @@ namespace DeskPilot.Server.Services.Agent
         private async Task<AdminAiExecuteActionResult> ExecutePendingActionCoreAsync(
             AdminAiPendingAction action,
             string operatorName,
+            Guid? operatorUserId,
             CancellationToken ct)
         {
             if (action.ActionType == "ExecuteCommand")
@@ -164,7 +186,7 @@ namespace DeskPilot.Server.Services.Agent
                         continue;
                     }
 
-                    await DispatchCommandToMachineAsync(machine, cmd, operatorName, ct);
+                    await DispatchCommandToMachineAsync(machine, cmd, operatorName, operatorUserId, ct);
                     sentCount++;
                 }
 
@@ -175,7 +197,7 @@ namespace DeskPilot.Server.Services.Agent
 
             if (action.ActionType == "ResolveTicket" && action.TicketId.HasValue)
             {
-                var log = await ResolveTicketAsync(action.TicketId.Value, operatorName, ct);
+                var log = await ResolveTicketAsync(action.TicketId.Value, operatorName, ct, operatorUserId);
                 if (log == null)
                     return new AdminAiExecuteActionResult { IsSuccess = false, Message = $"Không tìm thấy Ticket #{action.TicketId.Value}." };
 
@@ -209,11 +231,22 @@ namespace DeskPilot.Server.Services.Agent
             string machineName,
             string normalizedCommand,
             string operatorName,
+            Guid? operatorUserId,
             CancellationToken ct)
         {
-            var log = await _actionLogService.CreateAsync(machineName, normalizedCommand, operatorName);
+            var log = await _actionLogService.CreateAsync(machineName, normalizedCommand, operatorName, operatorUserId, ct);
             await _hubContext.Clients.Group(SupportHub.MachineGroup(machineName)).SendAsync("ExecuteCommand", machineName, normalizedCommand, ct);
             await _hubContext.Clients.Group(SupportHub.AdminsGroup).SendAsync("ReceiveNewActionLog", log, ct);
+
+            // Ghi nhận FirstResponseAt khi IT Admin gửi lệnh can thiệp xuống máy (bỏ qua Auto-Remediation tự động)
+            if (!string.Equals(operatorName, "Auto-Remediation", StringComparison.OrdinalIgnoreCase))
+            {
+                var updatedTickets = await _ticketService.RecordFirstResponseByMachineAsync(machineName, ct);
+                foreach (var updated in updatedTickets)
+                {
+                    await _hubContext.Clients.Group(SupportHub.AdminsGroup).SendAsync("ReceiveTicketUpdated", updated, ct);
+                }
+            }
         }
     }
 }

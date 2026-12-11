@@ -11,6 +11,13 @@ namespace DeskPilot.Admin.Avalonia.ViewModels
     {
         public ObservableCollection<DeviceBorrowRecordDto> DeviceBorrows { get; set; } = new();
 
+        private int _pendingBorrowCount;
+        public int PendingBorrowCount
+        {
+            get => _pendingBorrowCount;
+            set { _pendingBorrowCount = value; OnPropertyChanged(); }
+        }
+
         private int _borrowingCount;
         public int BorrowingCount
         {
@@ -55,9 +62,57 @@ namespace DeskPilot.Admin.Avalonia.ViewModels
 
         public void UpdateBorrowKpiStats()
         {
+            PendingBorrowCount = DeviceBorrows.Count(x => x.Status == "Pending");
             BorrowingCount = DeviceBorrows.Count(x => x.Status == "Borrowing" && !x.IsOverdue);
             OverdueBorrowCount = DeviceBorrows.Count(x => x.IsOverdue);
             ReturnedCount = DeviceBorrows.Count(x => x.Status == "Returned");
+        }
+
+        public async Task<(bool Success, string? Error)> ApproveDeviceBorrowAsync(Guid id, ApproveBorrowRequest? req = null)
+        {
+            try
+            {
+                var res = await _apiClient.ApproveDeviceBorrowAsync(id, req);
+                if (res.Success && res.Data != null)
+                {
+                    Dispatcher.UIThread.Invoke(() =>
+                    {
+                        var idx = DeviceBorrows.ToList().FindIndex(x => x.Id == id);
+                        if (idx >= 0) DeviceBorrows[idx] = res.Data;
+                        UpdateBorrowKpiStats();
+                    });
+                    _ = LoadDevicesAsync();
+                    return (true, null);
+                }
+                return (false, res.ErrorMessage);
+            }
+            catch (Exception ex)
+            {
+                return (false, ex.Message);
+            }
+        }
+
+        public async Task<(bool Success, string? Error)> RejectDeviceBorrowAsync(Guid id, string reason)
+        {
+            try
+            {
+                var res = await _apiClient.RejectDeviceBorrowAsync(id, new RejectBorrowRequest { Reason = reason });
+                if (res.Success && res.Data != null)
+                {
+                    Dispatcher.UIThread.Invoke(() =>
+                    {
+                        var idx = DeviceBorrows.ToList().FindIndex(x => x.Id == id);
+                        if (idx >= 0) DeviceBorrows[idx] = res.Data;
+                        UpdateBorrowKpiStats();
+                    });
+                    return (true, null);
+                }
+                return (false, res.ErrorMessage);
+            }
+            catch (Exception ex)
+            {
+                return (false, ex.Message);
+            }
         }
 
         public async Task<(bool Success, string? Error)> ReturnDeviceBorrowAsync(Guid id, ReturnDeviceRequest req)

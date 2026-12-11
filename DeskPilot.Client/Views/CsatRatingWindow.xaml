@@ -1,0 +1,139 @@
+<Window x:Class="DeskPilot.Client.Views.CsatRatingWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        Title="Đánh giá hài lòng hỗ trợ — DeskPilot"
+        Width="440" SizeToContent="Height"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        FontFamily="Segoe UI Variable Text, Segoe UI"
+        Topmost="True"
+        ShowInTaskbar="True"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="NoResize">
+
+    <Border Background="{StaticResource CardBg}"
+            CornerRadius="16"
+            BorderBrush="{StaticResource BorderMedium}"
+            BorderThickness="1"
+            Margin="14"
+            MouseLeftButtonDown="Window_MouseLeftButtonDown">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="24" ShadowDepth="6" Opacity="0.18" Color="#0f172a" Direction="270"/>
+        </Border.Effect>
+
+        <StackPanel Margin="22,20,22,20">
+            <!-- Header -->
+            <DockPanel LastChildFill="True">
+                <Button DockPanel.Dock="Right" Style="{StaticResource WindowCloseBtn}"
+                        Click="BtnSkip_Click" ToolTip="Bỏ qua" VerticalAlignment="Top">
+                    <ui:SymbolIcon Symbol="Dismiss20" FontSize="13" Foreground="{StaticResource TextSecondary}"/>
+                </Button>
+
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Width="38" Height="38" CornerRadius="11"
+                            Background="{StaticResource Green50}" BorderBrush="{StaticResource Green200}" BorderThickness="1"
+                            Margin="0,0,12,0">
+                        <ui:SymbolIcon Symbol="CheckmarkCircle24" FontSize="20" Foreground="{StaticResource Green600}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Phiếu hỗ trợ đã hoàn tất!"
+                                   FontWeight="Bold" FontSize="15" Foreground="{StaticResource TextPrimary}"/>
+                        <TextBlock x:Name="TxtTicketMeta" Text="Ticket #0 • Xử lý bởi IT Support"
+                                   FontSize="11.5" Foreground="{StaticResource TextTertiary}" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </StackPanel>
+            </DockPanel>
+
+            <!-- Ticket Description Box -->
+            <Border Background="{StaticResource SurfaceBg}" BorderBrush="{StaticResource BorderSubtle}"
+                    BorderThickness="1" CornerRadius="10" Padding="12,9" Margin="0,14,0,0">
+                <TextBlock x:Name="TxtDescription" Text="Mô tả sự cố..."
+                           FontSize="12" Foreground="{StaticResource TextSecondary}"
+                           TextWrapping="Wrap" MaxHeight="52" TextTrimming="CharacterEllipsis"/>
+            </Border>
+
+            <!-- Star Rating Picker -->
+            <TextBlock Text="Bạn hài lòng với chất lượng hỗ trợ này ở mức nào?"
+                       FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}"
+                       HorizontalAlignment="Center" Margin="0,16,0,8"/>
+
+            <StackPanel x:Name="StarPanel" Orientation="Horizontal" HorizontalAlignment="Center">
+                <Button x:Name="Star1" Tag="1" Click="Star_Click" MouseEnter="Star_MouseEnter" MouseLeave="Star_MouseLeave"
+                        Background="Transparent" BorderThickness="0" Cursor="Hand" Padding="6,2">
+                    <TextBlock Text="★" FontSize="32" Foreground="#cbd5e1"/>
+                </Button>
+                <Button x:Name="Star2" Tag="2" Click="Star_Click" MouseEnter="Star_MouseEnter" MouseLeave="Star_MouseLeave"
+                        Background="Transparent" BorderThickness="0" Cursor="Hand" Padding="6,2">
+                    <TextBlock Text="★" FontSize="32" Foreground="#cbd5e1"/>
+                </Button>
+                <Button x:Name="Star3" Tag="3" Click="Star_Click" MouseEnter="Star_MouseEnter" MouseLeave="Star_MouseLeave"
+                        Background="Transparent" BorderThickness="0" Cursor="Hand" Padding="6,2">
+                    <TextBlock Text="★" FontSize="32" Foreground="#cbd5e1"/>
+                </Button>
+                <Button x:Name="Star4" Tag="4" Click="Star_Click" MouseEnter="Star_MouseEnter" MouseLeave="Star_MouseLeave"
+                        Background="Transparent" BorderThickness="0" Cursor="Hand" Padding="6,2">
+                    <TextBlock Text="★" FontSize="32" Foreground="#cbd5e1"/>
+                </Button>
+                <Button x:Name="Star5" Tag="5" Click="Star_Click" MouseEnter="Star_MouseEnter" MouseLeave="Star_MouseLeave"
+                        Background="Transparent" BorderThickness="0" Cursor="Hand" Padding="6,2">
+                    <TextBlock Text="★" FontSize="32" Foreground="#cbd5e1"/>
+                </Button>
+            </StackPanel>
+
+            <TextBlock x:Name="TxtRatingLabel" Text="Chọn từ 1 đến 5 sao"
+                       FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Amber600}"
+                       HorizontalAlignment="Center" Margin="0,4,0,0"/>
+
+            <!-- Support Target Selector (IT / AI / Both) -->
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,14,0,0">
+                <TextBlock Text="Đánh giá cho:" FontSize="11.5" Foreground="{StaticResource TextTertiary}"
+                           VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <RadioButton x:Name="RadTargetIt" GroupName="CsatTarget" Content="IT Support" IsChecked="True"
+                             FontSize="11.5" Foreground="{StaticResource TextPrimary}" Margin="0,0,10,0"/>
+                <RadioButton x:Name="RadTargetAi" GroupName="CsatTarget" Content="Trợ lý AI"
+                             FontSize="11.5" Foreground="{StaticResource TextPrimary}" Margin="0,0,10,0"/>
+                <RadioButton x:Name="RadTargetBoth" GroupName="CsatTarget" Content="Cả IT &amp; AI"
+                             FontSize="11.5" Foreground="{StaticResource TextPrimary}"/>
+            </StackPanel>
+
+            <!-- Optional Comment -->
+            <TextBox x:Name="TxtComment"
+                     Margin="0,12,0,0"
+                     Height="62"
+                     Padding="10,8"
+                     FontSize="12"
+                     AcceptsReturn="True"
+                     TextWrapping="Wrap"
+                     MaxLength="500"
+                     BorderBrush="{StaticResource BorderMedium}"
+                     Background="{StaticResource SurfaceBg}"
+                     Foreground="{StaticResource TextPrimary}"
+                     ToolTip="Góp ý thêm (không bắt buộc)"/>
+            <TextBlock Text="Góp ý ngắn giúp IT &amp; AI phục vụ tốt hơn (không bắt buộc)"
+                       FontSize="10.5" Foreground="{StaticResource TextMuted}" Margin="2,4,0,0"/>
+
+            <!-- Footer Buttons -->
+            <Grid Margin="0,16,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <Button Grid.Column="0" Content="Bỏ qua" HorizontalAlignment="Left"
+                        Padding="14,7" FontSize="12" Cursor="Hand"
+                        Background="{StaticResource SurfaceMuted}" Foreground="{StaticResource TextSecondary}"
+                        BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1"
+                        Click="BtnSkip_Click"/>
+
+                <Button x:Name="BtnSubmit" Grid.Column="1" Content="Gửi đánh giá"
+                        IsEnabled="False"
+                        Padding="18,7" FontSize="12" FontWeight="SemiBold" Cursor="Hand"
+                        Background="{StaticResource Blue600}" Foreground="White" BorderThickness="0"
+                        Click="BtnSubmit_Click"/>
+            </Grid>
+        </StackPanel>
+    </Border>
+</Window>

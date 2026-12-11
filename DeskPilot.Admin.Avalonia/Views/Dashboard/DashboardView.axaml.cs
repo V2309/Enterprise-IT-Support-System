@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Specialized;
+using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
@@ -8,6 +10,7 @@ using Avalonia.Controls.Shapes;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using DeskPilot.Admin.Avalonia.Services;
 using DeskPilot.Admin.Avalonia.ViewModels;
@@ -360,5 +363,124 @@ public partial class DashboardView : UserControl
                 await ModalDialogService.ShowSuccessAsync("Đã gửi lệnh", $"Đã phát lệnh Flush DNS tới máy {machine.MachineName}.");
             }
         }
+    }
+
+    private void BtnExportReport_Click(object? sender, RoutedEventArgs e)
+    {
+        var vm = ViewModel;
+        if (vm == null) return;
+
+        var cmbPeriod = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, Height = 38 };
+        cmbPeriod.Items.Add(new ComboBoxItem { Content = "7 ngày gần nhất", Tag = "7" });
+        cmbPeriod.Items.Add(new ComboBoxItem { Content = "30 ngày gần nhất", Tag = "30" });
+        cmbPeriod.Items.Add(new ComboBoxItem { Content = "90 ngày gần nhất", Tag = "90" });
+        cmbPeriod.Items.Add(new ComboBoxItem { Content = "Toàn bộ thời gian", Tag = "0" });
+        cmbPeriod.SelectedIndex = 1;
+
+        var cmbSection = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, Height = 38 };
+        cmbSection.Items.Add(new ComboBoxItem { Content = "Tổng hợp tất cả (Tickets + Devices + Borrows + Logs)", Tag = "all" });
+        cmbSection.Items.Add(new ComboBoxItem { Content = "Phiếu sự cố (Tickets & MTTR)", Tag = "tickets" });
+        cmbSection.Items.Add(new ComboBoxItem { Content = "Danh mục Thiết bị CNTT (Devices)", Tag = "devices" });
+        cmbSection.Items.Add(new ComboBoxItem { Content = "Lịch sử Mượn / Trả Thiết bị", Tag = "borrows" });
+        cmbSection.Items.Add(new ComboBoxItem { Content = "Nhật ký thao tác (Audit Logs)", Tag = "logs" });
+        cmbSection.SelectedIndex = 0;
+
+        int GetDays() => int.TryParse((cmbPeriod.SelectedItem as ComboBoxItem)?.Tag?.ToString(), out var d) ? d : 30;
+        string GetSection() => (cmbSection.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "all";
+
+        var btnCancel = new Button { Content = "Đóng" };
+        btnCancel.Classes.Add("btnGhost");
+        btnCancel.Click += (_, _) => ModalDialogService.CloseCustomModal();
+
+        var btnExportCsv = new Button { Content = "Xuất Excel (.csv)" };
+        btnExportCsv.Classes.Add("btnTinted");
+        btnExportCsv.Click += async (_, _) =>
+        {
+            var (ok, err, bytes, fileName) = await vm.ExportCsvReportAsync(GetSection(), GetDays());
+            if (!ok || bytes == null)
+            {
+                await ModalDialogService.ShowErrorAsync("Lỗi xuất báo cáo", err ?? "Không thể tải file CSV.");
+                return;
+            }
+
+            var topLevel = TopLevel.GetTopLevel(this);
+            if (topLevel?.StorageProvider == null) return;
+
+            var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title = "Lưu Báo Cáo Excel (.csv)",
+                SuggestedFileName = fileName ?? "DeskPilot-Report.csv",
+                DefaultExtension = "csv",
+                FileTypeChoices = new[] { new FilePickerFileType("CSV / Excel") { Patterns = new[] { "*.csv" } } }
+            });
+            if (file == null) return;
+
+            await using var stream = await file.OpenWriteAsync();
+            await stream.WriteAsync(bytes);
+            ModalDialogService.CloseCustomModal();
+            await ModalDialogService.ShowSuccessAsync("Xuất thành công", $"Đã lưu file báo cáo '{file.Name}' (UTF-8 chuẩn tiếng Việt Excel).");
+        };
+
+        var btnExportPdf = new Button { Content = "Báo cáo In / PDF" };
+        btnExportPdf.Classes.Add("btnPrimary");
+        btnExportPdf.Click += async (_, _) =>
+        {
+            var (ok, err, bytes, fileName) = await vm.ExportHtmlReportAsync(GetDays());
+            if (!ok || bytes == null)
+            {
+                await ModalDialogService.ShowErrorAsync("Lỗi xuất báo cáo", err ?? "Không thể tạo báo cáo in PDF.");
+                return;
+            }
+
+            var tempPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), fileName ?? $"DeskPilot-BaoCao-{DateTime.Now:yyyyMMdd-HHmm}.html");
+            await File.WriteAllBytesAsync(tempPath, bytes);
+            ModalDialogService.CloseCustomModal();
+
+            try
+            {
+                Process.Start(new ProcessStartInfo { FileName = tempPath, UseShellExecute = true });
+            }
+            catch (Exception ex)
+            {
+                await ModalDialogService.ShowErrorAsync("Không thể mở trình duyệt", ex.Message);
+            }
+        };
+
+        var stack = new StackPanel { Spacing = 12 };
+        stack.Children.Add(new TextBlock { Text = "Xuất Báo Cáo Tổng Hợp IT", FontSize = 17, FontWeight = FontWeight.Bold });
+        stack.Children.Add(new TextBlock
+        {
+            Text = "Xuất dữ liệu Ticket (kèm MTTR), Thiết bị, Mượn trả và Audit Logs ra Excel (.csv) hoặc bản in A4 lưu PDF.",
+            FontSize = 12,
+            Foreground = new SolidColorBrush(Color.Parse("#64748B")),
+            TextWrapping = TextWrapping.Wrap
+        });
+        stack.Children.Add(new TextBlock { Text = "Kỳ báo cáo", FontSize = 12, FontWeight = FontWeight.SemiBold });
+        stack.Children.Add(cmbPeriod);
+        stack.Children.Add(new TextBlock { Text = "Phạm vi dữ liệu (khi xuất Excel/CSV)", FontSize = 12, FontWeight = FontWeight.SemiBold });
+        stack.Children.Add(cmbSection);
+
+        var actions = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Spacing = 8,
+            Margin = new Thickness(0, 8, 0, 0)
+        };
+        actions.Children.Add(btnCancel);
+        actions.Children.Add(btnExportCsv);
+        actions.Children.Add(btnExportPdf);
+        stack.Children.Add(actions);
+
+        ModalDialogService.ShowCustomModal(new Border
+        {
+            Width = 480,
+            Padding = new Thickness(24),
+            CornerRadius = new CornerRadius(16),
+            Background = Brushes.White,
+            BorderBrush = new SolidColorBrush(Color.Parse("#E2E8F0")),
+            BorderThickness = new Thickness(1),
+            Child = stack
+        });
     }
 }

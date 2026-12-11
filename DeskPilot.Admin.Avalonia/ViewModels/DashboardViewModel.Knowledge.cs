@@ -90,10 +90,32 @@ namespace DeskPilot.Admin.Avalonia.ViewModels
             }
         }
 
+        public async Task<KnowledgeArticleDto?> GetKnowledgeArticleForPreviewAsync(Guid id)
+        {
+            if (id == Guid.Empty) return null;
+            var cached = KnowledgeArticles.FirstOrDefault(x => x.Id == id);
+            if (cached != null && !string.IsNullOrWhiteSpace(cached.Content))
+            {
+                return cached;
+            }
+            return await _apiClient.Knowledge.GetArticleByIdAsync(id);
+        }
+
         public Task<List<KnowledgeSearchHitDto>> SearchKnowledgeRagAsync(string query, int topK = 3)
             => _apiClient.Knowledge.SearchAsync(query, topK);
 
-        public Task<(bool Success, string? ErrorMessage, KnowledgeAskResponseDto? Data)> AskKnowledgeRagAsync(string query, int topK = 3)
-            => _apiClient.Knowledge.AskAsync(query, topK);
+        public Task<(bool Success, string? ErrorMessage, KnowledgeAskResponseDto? Data)> AskKnowledgeRagAsync(
+            string query,
+            int topK = 3,
+            List<KnowledgeChatTurnDto>? history = null)
+            => _apiClient.Knowledge.AskAsync(query, topK, history);
+
+        public Task<(bool Success, string? ErrorMessage, KnowledgeAskResponseDto? Data)> AskKnowledgeRagStreamAsync(
+            string query,
+            int topK,
+            List<KnowledgeChatTurnDto>? history,
+            Action<string>? onDelta,
+            System.Threading.CancellationToken ct = default)
+            => _apiClient.Knowledge.AskStreamAsync(query, topK, history, onDelta, ct);
     }
 }

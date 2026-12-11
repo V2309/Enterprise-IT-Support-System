@@ -84,6 +84,22 @@ public partial class ChatView : UserControl
         SendAdminMessage();
     }
 
+    private async void BtnRequestScreenshot_Click(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel?.SelectedConversation == null) return;
+        var machine = ViewModel.SelectedConversation.MachineName;
+        var user = ViewModel.SelectedConversation.UserName;
+
+        bool confirmed = await ModalDialogService.ShowConfirmAsync(
+            "Yêu Cầu Chụp Màn Hình (Có Xin Phép)",
+            $"Gửi yêu cầu chụp màn hình tới máy '{machine}' ({user})?\nNhân viên sẽ thấy hộp thoại hỏi ý kiến trước khi ảnh được chụp và gửi lên.",
+            "Gửi yêu cầu", "Hủy");
+
+        if (!confirmed) return;
+
+        await ViewModel.RequestRemoteScreenshotAsync(machine, "IT hỗ trợ kiểm tra lỗi qua phiên Chat");
+    }
+
     private void ChatImage_PointerPressed(object? sender, PointerPressedEventArgs e)
     {
         if (sender is Control el && el.Tag is string url && !string.IsNullOrEmpty(url))

@@ -28,7 +28,13 @@ namespace DeskPilot.Server.Data.Configuration
             builder.Property(a => a.ExecutedAt)
                 .HasDefaultValueSql("NOW()");
 
+            builder.HasOne(a => a.ExecutedByUser)
+                .WithMany()
+                .HasForeignKey(a => a.ExecutedByUserId)
+                .OnDelete(DeleteBehavior.SetNull);
+
             builder.HasIndex(a => a.ExecutedAt);
+            builder.HasIndex(a => a.ExecutedByUserId);
         }
     }
 }

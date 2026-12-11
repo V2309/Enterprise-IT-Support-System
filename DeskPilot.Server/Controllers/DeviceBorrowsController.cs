@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using DeskPilot.Server.Security;
 using DeskPilot.Server.Services;
 using DeskPilot.Shared.DTO;
+using DeskPilot.Shared.Security;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DeskPilot.Server.Controllers
@@ -23,6 +24,7 @@ namespace DeskPilot.Server.Controllers
 
         // GET api/device-borrows?status=Borrowing&department=KeToan&search=Dell
         [HttpGet]
+        [RequirePermission(Permissions.AssetsView, Permissions.AssetsManage)]
         public async Task<ActionResult<List<DeviceBorrowRecordDto>>> GetAll(
             [FromQuery] string? status,
             [FromQuery] string? department,
@@ -66,6 +68,7 @@ namespace DeskPilot.Server.Controllers
 
         // GET api/device-borrows/{id:guid}
         [HttpGet("{id:guid}")]
+        [RequirePermission(Permissions.AssetsView, Permissions.AssetsManage)]
         public async Task<ActionResult<DeviceBorrowRecordDto>> GetById(Guid id, CancellationToken ct = default)
         {
             var record = await _borrowService.GetByIdAsync(id, ct);
@@ -107,16 +110,71 @@ namespace DeskPilot.Server.Controllers
             }
         }
 
+        // POST api/device-borrows/{id:guid}/approve (IT duyệt & bàn giao thiết bị)
+        [HttpPost("{id:guid}/approve")]
+        [RequirePermission(Permissions.AssetsManage)]
+        public async Task<ActionResult<DeviceBorrowRecordDto>> Approve(
+            Guid id,
+            [FromBody] ApproveBorrowRequest? request,
+            CancellationToken ct = default)
+        {
+            var auth = HttpContext.GetAuthContext();
+            try
+            {
+                var updated = await _borrowService.ApproveAsync(id, request, auth.OperatorName, auth.UserId, ct);
+                if (updated == null)
+                {
+                    return NotFound(new { message = $"Không tìm thấy phiếu mượn '{id}'." });
+                }
+                return Ok(updated);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        // POST api/device-borrows/{id:guid}/reject (IT từ chối yêu cầu mượn)
+        [HttpPost("{id:guid}/reject")]
+        [RequirePermission(Permissions.AssetsManage)]
+        public async Task<ActionResult<DeviceBorrowRecordDto>> Reject(
+            Guid id,
+            [FromBody] RejectBorrowRequest request,
+            CancellationToken ct = default)
+        {
+            var auth = HttpContext.GetAuthContext();
+            try
+            {
+                var updated = await _borrowService.RejectAsync(id, request ?? new RejectBorrowRequest(), auth.OperatorName, auth.UserId, ct);
+                if (updated == null)
+                {
+                    return NotFound(new { message = $"Không tìm thấy phiếu mượn '{id}'." });
+                }
+                return Ok(updated);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
         // POST api/device-borrows/{id:guid}/return (Nhận trả thiết bị)
         [HttpPost("{id:guid}/return")]
+        [RequirePermission(Permissions.AssetsManage)]
         public async Task<ActionResult<DeviceBorrowRecordDto>> Return(
             Guid id,
             [FromBody] ReturnDeviceRequest request,
             CancellationToken ct = default)
         {
+            var auth = HttpContext.GetAuthContext();
+            if (string.IsNullOrWhiteSpace(request.ReceivedBy))
+            {
+                request.ReceivedBy = auth.OperatorName;
+            }
+
             try
             {
-                var updated = await _borrowService.ReturnAsync(id, request, ct);
+                var updated = await _borrowService.ReturnAsync(id, request, auth.UserId, ct);
                 if (updated == null)
                 {
                     return NotFound(new { message = $"Không tìm thấy phiếu mượn '{id}'." });
@@ -131,6 +189,7 @@ namespace DeskPilot.Server.Controllers
 
         // DELETE api/device-borrows/{id:guid}
         [HttpDelete("{id:guid}")]
+        [RequirePermission(Permissions.AssetsManage)]
         public async Task<IActionResult> Delete(Guid id, CancellationToken ct = default)
         {
             var success = await _borrowService.DeleteAsync(id, ct);

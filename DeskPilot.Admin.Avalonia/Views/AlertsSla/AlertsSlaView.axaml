@@ -1,0 +1,269 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DeskPilot.Admin.Avalonia.ViewModels"
+             xmlns:dto="using:DeskPilot.Shared.DTO"
+             x:Class="DeskPilot.Admin.Avalonia.Views.AlertsSlaView"
+             x:DataType="vm:DashboardViewModel">
+
+    <Grid RowDefinitions="Auto,Auto,*">
+        <!-- HEADER -->
+        <DockPanel Grid.Row="0" LastChildFill="True" Margin="0,0,0,16">
+            <StackPanel DockPanel.Dock="Left" Spacing="3">
+                <TextBlock Text="Cảnh báo chủ động, Tự phục hồi &amp; SLA" Classes="pageTitle"/>
+                <TextBlock Text="Quản lý Alert Rules theo ngưỡng kéo dài, Auto-Remediation an toàn, Chính sách SLA và kênh gửi Email SMTP."
+                           Classes="pageSubtitle"/>
+            </StackPanel>
+
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" HorizontalAlignment="Right">
+                <Button Classes="btnGhost" Content="Quét SLA ngay" Click="BtnRunSlaScan_Click"
+                        ToolTip.Tip="Chạy kiểm tra cảnh báo sắp quá hạn &amp; leo thang SLA ngay lập tức"/>
+                <Button Classes="btnGhost" Content="Quét nhắc lịch &amp; Mượn trả" Click="BtnRunReminders_Click"
+                        ToolTip.Tip="Quét bảo trì, bảo hành và phiếu mượn thiết bị sắp đến hạn / quá hạn"/>
+                <Button Classes="btnGhost" Content="Làm mới" Click="BtnRefresh_Click"/>
+                <Button x:Name="BtnAddRule" Classes="btnPrimary" Content="+ Thêm Alert Rule"
+                        IsVisible="{Binding CanManageAlerts}" Click="BtnAddRule_Click"/>
+            </StackPanel>
+        </DockPanel>
+
+        <!-- SUB-TAB SWITCHER -->
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" Margin="0,0,0,14">
+            <Button x:Name="TabRulesBtn" Classes="btnPrimary" Content="Alert Rules &amp; Tự phục hồi" Padding="14,7" FontSize="12.5" Click="TabRules_Click"/>
+            <Button x:Name="TabSlaBtn" Classes="btnGhost" Content="Chính sách SLA" Padding="14,7" FontSize="12.5" Click="TabSla_Click"/>
+            <Button x:Name="TabEmailBtn" Classes="btnGhost" Content="Cấu hình Email (SMTP)" Padding="14,7" FontSize="12.5" Click="TabEmail_Click"/>
+            <Button x:Name="TabEventsBtn" Classes="btnGhost"
+                    Content="{Binding AlertEvents.Count, StringFormat='{}Nhật ký cảnh báo ({0})'}"
+                    Padding="14,7" FontSize="12.5" Click="TabEvents_Click"/>
+        </StackPanel>
+
+        <!-- CONTENT AREA -->
+        <Grid Grid.Row="2">
+            <!-- 1. ALERT RULES PANEL -->
+            <Border x:Name="PanelRules" Classes="tableCard">
+                <Grid RowDefinitions="42,*">
+                    <Border Grid.Row="0" Classes="tableHeader">
+                        <Grid ColumnDefinitions="2.2*,1.2*,1.1*,1.6*,0.8*,170" VerticalAlignment="Center">
+                            <TextBlock Grid.Column="0" Text="QUY TẮC CẢNH BÁO" Classes="tableHeaderText"/>
+                            <TextBlock Grid.Column="1" Text="ĐIỀU KIỆN / KÉO DÀI" Classes="tableHeaderText"/>
+                            <TextBlock Grid.Column="2" Text="ƯU TIÊN / NHÓM" Classes="tableHeaderText"/>
+                            <TextBlock Grid.Column="3" Text="HÀNH ĐỘNG TỰ ĐỘNG" Classes="tableHeaderText"/>
+                            <TextBlock Grid.Column="4" Text="TRẠNG THÁI" Classes="tableHeaderText"/>
+                            <TextBlock Grid.Column="5" Text="THAO TÁC" Classes="tableHeaderText" HorizontalAlignment="Right"/>
+                        </Grid>
+                    </Border>
+
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding AlertRules}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="dto:AlertRuleDto">
+                                    <Border Classes="tableRow">
+                                        <Grid ColumnDefinitions="2.2*,1.2*,1.1*,1.6*,0.8*,170" VerticalAlignment="Center">
+                                            <StackPanel Grid.Column="0" Margin="0,0,12,0" Spacing="2">
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" Foreground="{StaticResource InkPrimary}" TextWrapping="Wrap"/>
+                                                <TextBlock Text="{Binding Description}" FontSize="11.5" Foreground="{StaticResource InkTertiary}" TextWrapping="Wrap"/>
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding MetricDisplay}" FontWeight="SemiBold" FontSize="12.5" Foreground="{StaticResource InkPrimary}"/>
+                                                <TextBlock Text="{Binding DurationDisplay, StringFormat='{}Kéo dài ≥ {0}'}" FontSize="11.5" Foreground="{StaticResource InkTertiary}"/>
+                                                <TextBlock Text="{Binding CooldownMinutes, StringFormat='{}Cooldown: {0} phút'}" FontSize="11" Foreground="{StaticResource InkMuted}"/>
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Column="2" Spacing="3" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding PriorityDisplay}" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource BrandPrimary}"/>
+                                                <TextBlock Text="{Binding CategoryDisplay}" FontSize="11.5" Foreground="{StaticResource InkSecondary}"/>
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Column="3" Spacing="2" VerticalAlignment="Center" Margin="0,0,10,0">
+                                                <TextBlock Text="{Binding ActionSummary}" FontSize="12" FontWeight="Medium" Foreground="{StaticResource InkPrimary}" TextWrapping="Wrap"/>
+                                                <TextBlock Text="Chỉ áp dụng máy quan trọng" IsVisible="{Binding CriticalMachinesOnly}" FontSize="11" Foreground="#B45309"/>
+                                            </StackPanel>
+
+                                            <Border Grid.Column="4" Background="#EFF6FF" CornerRadius="7" Padding="8,3"
+                                                    HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding StatusDisplay}" FontSize="11" FontWeight="SemiBold" Foreground="#2563EB"/>
+                                            </Border>
+
+                                            <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                <Button Classes="btnGhost" Content="Bật/Tắt" Padding="8,5" FontSize="11.5" Tag="{Binding}" Click="BtnToggleRule_Click"/>
+                                                <Button Classes="btnGhost" Content="Sửa" Padding="8,5" FontSize="11.5" Tag="{Binding}" Click="BtnEditRule_Click"/>
+                                                <Button Classes="btnGhost" Content="Xóa" Padding="8,5" FontSize="11.5" Foreground="#DC2626" Tag="{Binding}" Click="BtnDeleteRule_Click"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+
+            <!-- 2. SLA POLICIES PANEL -->
+            <Border x:Name="PanelSla" Classes="card" Padding="24" IsVisible="False">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="16" MaxWidth="820" HorizontalAlignment="Left">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Chính sách hạn SLA theo Mức độ ưu tiên (24/7)" FontSize="16" FontWeight="Bold" Foreground="{StaticResource InkPrimary}"/>
+                            <TextBlock Text="Hệ thống tự động tính SlaDueAt khi Ticket được tạo, bắn cảnh báo trước hạn (WarningBeforeMinutes) và tự leo thang lên SuperAdmin nếu quá hạn chưa hoàn tất."
+                                       FontSize="12.5" Foreground="{StaticResource InkTertiary}" TextWrapping="Wrap"/>
+                        </StackPanel>
+
+                        <Border Background="{StaticResource SurfaceSubtleBg}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" CornerRadius="10" Padding="14,10">
+                            <Grid ColumnDefinitions="150,180,180,*">
+                                <TextBlock Grid.Column="0" Text="MỨC ƯU TIÊN" Classes="tableHeaderText"/>
+                                <TextBlock Grid.Column="1" Text="HẠN SLA (PHÚT)" Classes="tableHeaderText"/>
+                                <TextBlock Grid.Column="2" Text="CẢNH BÁO TRƯỚC (PHÚT)" Classes="tableHeaderText"/>
+                                <TextBlock Grid.Column="3" Text="LEO THANG TỰ ĐỘNG" Classes="tableHeaderText"/>
+                            </Grid>
+                        </Border>
+
+                        <StackPanel x:Name="SlaPolicyEditorRows" Spacing="10"/>
+
+                        <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,6,0,0">
+                            <Button Classes="btnPrimary" Content="Lưu chính sách SLA" Padding="18,9" Click="BtnSaveSla_Click"/>
+                            <TextBlock x:Name="TxtSlaStatus" VerticalAlignment="Center" FontSize="12.5" Foreground="{StaticResource SuccessPrimary}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+
+            <!-- 3. EMAIL SMTP CONFIG PANEL -->
+            <Border x:Name="PanelEmail" Classes="card" Padding="24" IsVisible="False">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="14" MaxWidth="820" HorizontalAlignment="Left">
+                        <DockPanel LastChildFill="True">
+                            <StackPanel DockPanel.Dock="Left" Spacing="3">
+                                <TextBlock Text="Cấu hình kênh gửi Email Outbound (SMTP)" FontSize="16" FontWeight="Bold" Foreground="{StaticResource InkPrimary}"/>
+                                <TextBlock Text="Gửi cảnh báo khẩn, máy quan trọng Offline, cảnh báo/quá hạn SLA và nhắc hạn trả thiết bị mượn mà không cần mở ứng dụng Admin 24/7."
+                                           FontSize="12.5" Foreground="{StaticResource InkTertiary}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </DockPanel>
+
+                        <Border x:Name="BannerFallbackEmail" IsVisible="False" Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="8" Padding="12,8">
+                            <TextBlock Text="Đang sử dụng cấu hình dự phòng từ appsettings.local.json. Nhấn Lưu cấu hình để lưu trực tiếp vào PostgreSQL."
+                                       FontSize="12" Foreground="#1D4ED8"/>
+                        </Border>
+
+                        <CheckBox x:Name="ChkEmailEnabled" Content="Kích hoạt gửi Email cảnh báo tự động" FontWeight="SemiBold"/>
+
+                        <Grid ColumnDefinitions="2*,120,140" ColumnSpacing="12">
+                            <StackPanel Grid.Column="0" Spacing="5">
+                                <TextBlock Text="SMTP Host" FontSize="12" FontWeight="SemiBold"/>
+                                <TextBox x:Name="TxtSmtpHost" PlaceholderText="vd: smtp.gmail.com hoặc smtp.office365.com"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Spacing="5">
+                                <TextBlock Text="Cổng (Port)" FontSize="12" FontWeight="SemiBold"/>
+                                <TextBox x:Name="TxtSmtpPort" PlaceholderText="587"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" VerticalAlignment="Bottom" Margin="0,0,0,6">
+                                <CheckBox x:Name="ChkSmtpSsl" Content="Bật SSL / TLS" IsChecked="True"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                            <StackPanel Grid.Column="0" Spacing="5">
+                                <TextBlock Text="Tài khoản SMTP (Username)" FontSize="12" FontWeight="SemiBold"/>
+                                <TextBox x:Name="TxtSmtpUser" PlaceholderText="alerts@company.com"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Spacing="5">
+                                <TextBlock Text="Mật khẩu ứng dụng (App Password)" FontSize="12" FontWeight="SemiBold"/>
+                                <TextBox x:Name="TxtSmtpPass" PasswordChar="•" PlaceholderText="Nhập mật khẩu hoặc để trống nếu giữ nguyên"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                            <StackPanel Grid.Column="0" Spacing="5">
+                                <TextBlock Text="Địa chỉ gửi (From Email)" FontSize="12" FontWeight="SemiBold"/>
+                                <TextBox x:Name="TxtFromEmail" PlaceholderText="alerts@company.com"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Spacing="5">
+                                <TextBlock Text="Tên hiển thị người gửi (From Name)" FontSize="12" FontWeight="SemiBold"/>
+                                <TextBox x:Name="TxtFromName" PlaceholderText="DeskPilot IT Alerts"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="Danh sách Email nhận cảnh báo IT (ngăn cách bằng dấu phẩy)" FontSize="12" FontWeight="SemiBold"/>
+                            <TextBox x:Name="TxtRecipients" PlaceholderText="it-lead@company.com, helpdesk@company.com"/>
+                        </StackPanel>
+
+                        <CheckBox x:Name="ChkNotifyBorrower"
+                                  Content="Tự động gửi Email nhắc trả thiết bị trực tiếp tới người mượn (BorrowerEmail) trước 1 ngày &amp; khi quá hạn"
+                                  IsChecked="True"/>
+
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Chọn các loại sự kiện gửi Email cho IT" FontSize="12" FontWeight="SemiBold"/>
+                            <WrapPanel Orientation="Horizontal" ItemWidth="260">
+                                <CheckBox x:Name="ChkEvCriticalAlert" Content="Cảnh báo Alert Rule (CPU/RAM/Disk)" Margin="0,2,8,2"/>
+                                <CheckBox x:Name="ChkEvAutoRemediation" Content="Tự phục hồi (Auto-Remediation)" Margin="0,2,8,2"/>
+                                <CheckBox x:Name="ChkEvMachineOffline" Content="Máy chủ / Máy quan trọng Offline" Margin="0,2,8,2"/>
+                                <CheckBox x:Name="ChkEvSlaWarning" Content="Sắp vi phạm SLA (trước 15–30p)" Margin="0,2,8,2"/>
+                                <CheckBox x:Name="ChkEvSlaBreach" Content="Quá hạn SLA &amp; Leo thang" Margin="0,2,8,2"/>
+                                <CheckBox x:Name="ChkEvBorrowDueSoon" Content="Nhắc trả thiết bị mượn (trước 1 ngày)" Margin="0,2,8,2"/>
+                                <CheckBox x:Name="ChkEvBorrowOverdue" Content="Phiếu mượn thiết bị quá hạn" Margin="0,2,8,2"/>
+                            </WrapPanel>
+                        </StackPanel>
+
+                        <Border Height="1" Background="{StaticResource BorderSubtle}" Margin="0,4"/>
+
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <Button Classes="btnPrimary" Content="Lưu cấu hình Email" Padding="18,9" Click="BtnSaveEmail_Click"/>
+                            <TextBox x:Name="TxtTestTargetEmail" Width="260" PlaceholderText="Email nhận thử (để trống = gửi tới DS trên)"/>
+                            <Button x:Name="BtnSendTestEmail" Classes="btnTinted" Content="Gửi Email thử" Padding="16,9" Click="BtnSendTestEmail_Click"/>
+                        </StackPanel>
+                        <TextBlock x:Name="TxtEmailStatus" FontSize="12.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+
+            <!-- 4. ALERT EVENTS LOG PANEL -->
+            <Border x:Name="PanelEvents" Classes="tableCard" IsVisible="False">
+                <Grid RowDefinitions="42,*">
+                    <Border Grid.Row="0" Classes="tableHeader">
+                        <Grid ColumnDefinitions="120,90,130,2.2*,1.5*,70,115" VerticalAlignment="Center">
+                            <TextBlock Grid.Column="0" Text="THỜI GIAN" Classes="tableHeaderText"/>
+                            <TextBlock Grid.Column="1" Text="MỨC ĐỘ" Classes="tableHeaderText"/>
+                            <TextBlock Grid.Column="2" Text="MÁY / ĐỐI TƯỢNG" Classes="tableHeaderText"/>
+                            <TextBlock Grid.Column="3" Text="TIÊU ĐỀ CẢNH BÁO" Classes="tableHeaderText"/>
+                            <TextBlock Grid.Column="4" Text="HÀNH ĐỘNG" Classes="tableHeaderText"/>
+                            <TextBlock Grid.Column="5" Text="TICKET" Classes="tableHeaderText"/>
+                            <TextBlock Grid.Column="6" Text="EMAIL" Classes="tableHeaderText" HorizontalAlignment="Right"/>
+                        </Grid>
+                    </Border>
+
+                    <Border Grid.Row="1" Padding="48" VerticalAlignment="Center" HorizontalAlignment="Center"
+                            IsVisible="{Binding !AlertEvents.Count}">
+                        <StackPanel HorizontalAlignment="Center" Spacing="8">
+                            <TextBlock Text="Chưa có sự kiện cảnh báo nào được ghi nhận" FontSize="15" FontWeight="Bold" Foreground="{StaticResource InkPrimary}" TextAlignment="Center"/>
+                            <TextBlock Text="Các sự kiện Alert Rules, Auto-Remediation, SLA sắp/quá hạn, Máy quan trọng Offline và Nhắc mượn trả sẽ hiển thị tại đây."
+                                       FontSize="12.5" Foreground="{StaticResource InkTertiary}" TextAlignment="Center" MaxWidth="460" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" IsVisible="{Binding AlertEvents.Count}">
+                        <ItemsControl ItemsSource="{Binding AlertEvents}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="dto:AlertEventDto">
+                                    <Border Classes="tableRow">
+                                        <Grid ColumnDefinitions="120,90,130,2.2*,1.5*,70,115" VerticalAlignment="Center">
+                                            <TextBlock Grid.Column="0" Text="{Binding CreatedAtDisplay}" FontSize="12" Foreground="{StaticResource InkTertiary}" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding SeverityDisplay}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource BrandPrimary}" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding MachineName}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource InkPrimary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                            <StackPanel Grid.Column="3" Margin="0,0,10,0" Spacing="2">
+                                                <TextBlock Text="{Binding Title}" FontSize="12.5" FontWeight="Medium" Foreground="{StaticResource InkPrimary}" TextWrapping="Wrap"/>
+                                                <TextBlock Text="{Binding RuleName}" FontSize="11" Foreground="{StaticResource InkMuted}"/>
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="4" Text="{Binding ActionTaken}" FontSize="12" Foreground="{StaticResource InkSecondary}" TextWrapping="Wrap" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="5" Text="{Binding TicketRefDisplay}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource BrandPrimary}" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="6" Text="{Binding EmailStatusDisplay}" FontSize="11.5" Foreground="{StaticResource InkSecondary}"
+                                                       ToolTip.Tip="{Binding EmailError}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -69,8 +69,8 @@ public sealed class StatusBrushConverter : IValueConverter
         "InUse" or "Completed" or "Returned" or "Đã trả" => Green,
         "InStock" or "Planned" or "Borrowing" or "Đang mượn" => Blue,
         "Borrowed" => Purple,
-        "Maintenance" or "InProgress" => Amber,
-        "Broken" or "Overdue" or "Quá hạn" => Red,
+        "Maintenance" or "InProgress" or "Pending" or "Chờ duyệt" => Amber,
+        "Broken" or "Overdue" or "Quá hạn" or "Rejected" or "Đã từ chối" => Red,
         _ => Slate
     };
 

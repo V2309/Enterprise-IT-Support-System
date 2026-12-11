@@ -15,6 +15,7 @@ namespace DeskPilot.Server.Models
         public double FreeDiskSpaceGB { get; set; }
         public double DiskUsagePercent { get; set; }
         public bool IsOnline { get; set; }
+        public bool IsCritical { get; set; }
         public string SpoolerStatus { get; set; } = "Running";
         public string StatusMessage { get; set; } = "Bình thường";
         public DateTime LastSeen { get; set; } = DateTime.UtcNow;

@@ -77,15 +77,15 @@ namespace DeskPilot.Server.Services.Agent
                 }
             }
 
-            if (_knowledgeBase != null && !string.IsNullOrWhiteSpace(message))
+            if (_knowledgeBase != null && !string.IsNullOrWhiteSpace(message) && !RagRelevance.IsCasualQuery(message))
             {
                 try
                 {
-                    var ragHits = await _knowledgeBase.SearchAsync(message, topK: 3, minScore: 0.22, ct);
-                    if (ragHits.Count > 0)
+                    var rawHits = await _knowledgeBase.SearchAsync(message, topK: 3, minScore: 0.22, ct);
+                    var prunedHits = RagRelevance.FilterAndPruneHits(rawHits, maxCitations: 2, allowSingleDominantPruning: true);
+                    if (prunedHits.Count > 0)
                     {
-                        var ragBlocks = string.Join("\n\n", ragHits.Select((h, idx) =>
-                            $"### Tài liệu #{idx + 1}: {h.Title} (Danh mục: {h.Category}, Độ khớp: {h.ScorePercentDisplay})\n{h.Snippet}"));
+                        var ragBlocks = RagRelevance.BuildCompactAgentContext(prunedHits, maxTotalChars: 1500);
                         systemPrompt +=
                             "\n\n[Tài liệu hướng dẫn nội bộ công ty (IT Knowledge Base — RAG)]\n" +
                             "HÃY ƯU TIÊN trả lời theo đúng hướng dẫn/thông số trong các tài liệu nội bộ dưới đây nếu liên quan trực tiếp tới câu hỏi của nhân viên, và ghi rõ nguồn trích dẫn (ví dụ: 'Theo tài liệu ...'). Không bịa thêm thông số ngoài tài liệu.\n\n" +

@@ -32,7 +32,7 @@ public partial class ToolEditDialog : UserControl
             ModalCommand.Text = "";
             ModalParams.Text = "";
             ModalVersion.Text = "1.0.0";
-            ModalAuthor.Text = "IT Admin";
+            ModalAuthor.Text = _viewModel.IsAuthenticated ? _viewModel.CurrentUserDisplayName : "IT Admin";
             ModalIsActive.IsChecked = true;
 
             ComboBoxHelper.SelectByContent(ModalCategory, "System");
@@ -78,7 +78,9 @@ public partial class ToolEditDialog : UserControl
             CommandOrScript = command,
             DefaultParameters = string.IsNullOrWhiteSpace(ModalParams.Text) ? null : ModalParams.Text.Trim(),
             Version = string.IsNullOrWhiteSpace(ModalVersion.Text) ? "1.0.0" : ModalVersion.Text.Trim(),
-            Author = string.IsNullOrWhiteSpace(ModalAuthor.Text) ? "IT Admin" : ModalAuthor.Text.Trim(),
+            Author = string.IsNullOrWhiteSpace(ModalAuthor.Text)
+                ? (_viewModel.IsAuthenticated ? _viewModel.CurrentUserDisplayName : "IT Admin")
+                : ModalAuthor.Text.Trim(),
             IsActive = ModalIsActive.IsChecked ?? true
         };
 

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -24,6 +25,9 @@ public class AdminApiClient
     public ChatApiClient Chat { get; }
     public AdminAiApiClient Ai { get; }
     public KnowledgeApiClient Knowledge { get; }
+    public AuthApiClient Auth { get; }
+    public ReportsApiClient Reports { get; }
+    public AlertsSlaApiClient AlertsSla { get; }
 
     public AdminApiClient(string serverUrl, string apiKey)
     {
@@ -37,6 +41,16 @@ public class AdminApiClient
         Chat = new ChatApiClient(_http, jsonOptions);
         Ai = new AdminAiApiClient(_http, jsonOptions);
         Knowledge = new KnowledgeApiClient(_http, jsonOptions);
+        Auth = new AuthApiClient(_http, jsonOptions);
+        Reports = new ReportsApiClient(_http, jsonOptions);
+        AlertsSla = new AlertsSlaApiClient(_http, jsonOptions);
+    }
+
+    public void SetBearerToken(string? jwtToken)
+    {
+        _http.DefaultRequestHeaders.Authorization = string.IsNullOrWhiteSpace(jwtToken)
+            ? null
+            : new AuthenticationHeaderValue("Bearer", jwtToken);
     }
 
     // Devices
@@ -101,6 +115,12 @@ public class AdminApiClient
     public Task<(bool Success, string? ErrorMessage, DeviceBorrowRecordDto? Data)> BorrowDeviceAsync(BorrowDeviceRequest req, CancellationToken ct = default)
         => DeviceBorrows.BorrowDeviceAsync(req, ct);
 
+    public Task<(bool Success, string? ErrorMessage, DeviceBorrowRecordDto? Data)> ApproveDeviceBorrowAsync(Guid id, ApproveBorrowRequest? req = null, CancellationToken ct = default)
+        => DeviceBorrows.ApproveDeviceBorrowAsync(id, req, ct);
+
+    public Task<(bool Success, string? ErrorMessage, DeviceBorrowRecordDto? Data)> RejectDeviceBorrowAsync(Guid id, RejectBorrowRequest req, CancellationToken ct = default)
+        => DeviceBorrows.RejectDeviceBorrowAsync(id, req, ct);
+
     public Task<(bool Success, string? ErrorMessage, DeviceBorrowRecordDto? Data)> ReturnDeviceAsync(Guid id, ReturnDeviceRequest req, CancellationToken ct = default)
         => DeviceBorrows.ReturnDeviceAsync(id, req, ct);
 
@@ -116,4 +136,33 @@ public class AdminApiClient
 
     public Task<List<AiAgentTraceDto>> GetAiTracesAsync(int count = 30, CancellationToken ct = default)
         => Ai.GetTracesAsync(count, ct);
+
+    // Tickets
+    public async Task<bool> MarkAllTicketsAsReadAsync(CancellationToken ct = default)
+    {
+        try
+        {
+            using var resp = await _http.PostAsync("api/tickets/read-all", null, ct);
+            return resp.IsSuccessStatusCode;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    public async Task<CsatSummaryDto?> GetCsatSummaryAsync(int days = 30, CancellationToken ct = default)
+    {
+        try
+        {
+            using var resp = await _http.GetAsync($"api/tickets/csat?days={days}", ct);
+            if (!resp.IsSuccessStatusCode) return null;
+            var json = await resp.Content.ReadAsStringAsync(ct);
+            return JsonSerializer.Deserialize<CsatSummaryDto>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        }
+        catch
+        {
+            return null;
+        }
+    }
 }

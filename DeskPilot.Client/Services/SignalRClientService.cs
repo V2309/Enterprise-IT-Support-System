@@ -29,6 +29,12 @@ namespace DeskPilot.Client.Services
         // Sự kiện khi nhận được tin nhắn chat (từ IT hoặc do chính mình gửi được broadcast lại)
         public event Action<ChatMessageDto>? OnChatMessageReceived;
 
+        // Sự kiện khi Ticket của máy này vừa được đóng -> hiện đánh giá CSAT 1–5 sao
+        public event Action<TicketClosedNotificationDto>? OnTicketClosedForRating;
+
+        // Sự kiện khi IT Admin gửi yêu cầu chụp màn hình có xin phép
+        public event Action<RemoteScreenshotRequestDto>? OnScreenshotConsentRequested;
+
         public SignalRClientService(ClientSettings settings, RunbookExecutor runbookExecutor)
         {
             _runbookExecutor = runbookExecutor;
@@ -77,6 +83,18 @@ namespace DeskPilot.Client.Services
             _hubConnection.On<ChatMessageDto>("ReceiveChatMessage", (chatMsg) =>
             {
                 OnChatMessageReceived?.Invoke(chatMsg);
+            });
+
+            // Lắng nghe thông báo Ticket vừa đóng để hiện đánh giá hài lòng (CSAT)
+            _hubConnection.On<TicketClosedNotificationDto>("TicketClosedForRating", (notice) =>
+            {
+                OnTicketClosedForRating?.Invoke(notice);
+            });
+
+            // Lắng nghe yêu cầu chụp màn hình từ xa có xin phép từ IT Admin
+            _hubConnection.On<RemoteScreenshotRequestDto>("RequestScreenshotConsent", (req) =>
+            {
+                OnScreenshotConsentRequested?.Invoke(req);
             });
 
             _hubConnection.Reconnecting += error =>
@@ -258,6 +276,42 @@ namespace DeskPilot.Client.Services
             catch (Exception ex)
             {
                 Debug.WriteLine($"[SignalR Client] Không gửi được kết quả lệnh: {ex.Message}");
+            }
+        }
+
+        // Gửi đánh giá hài lòng CSAT (1–5 sao) cho Ticket đã đóng
+        public async Task<TicketDto?> SubmitTicketRatingAsync(int ticketId, int rating, string? comment, string target)
+        {
+            if (_hubConnection is null || _hubConnection.State != HubConnectionState.Connected)
+            {
+                await TryStartAsync();
+            }
+
+            if (_hubConnection is null || _hubConnection.State != HubConnectionState.Connected)
+            {
+                throw new InvalidOperationException("Chưa kết nối được tới Server!");
+            }
+
+            return await _hubConnection.InvokeAsync<TicketDto>("SubmitTicketRating", ticketId, rating, comment, target);
+        }
+
+        // Báo kết quả chụp màn hình từ xa (đồng ý kèm URL ảnh hoặc từ chối) lên Server
+        public async Task ReportScreenshotResultAsync(RemoteScreenshotResponseDto response)
+        {
+            if (_hubConnection is null || _hubConnection.State != HubConnectionState.Connected)
+            {
+                await TryStartAsync();
+            }
+
+            if (_hubConnection?.State != HubConnectionState.Connected) return;
+
+            try
+            {
+                await _hubConnection.InvokeAsync("ReportScreenshotResult", response);
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[SignalR Client] Không gửi được kết quả chụp màn hình: {ex.Message}");
             }
         }
     }

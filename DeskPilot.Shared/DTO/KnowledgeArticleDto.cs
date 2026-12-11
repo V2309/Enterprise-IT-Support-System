@@ -70,7 +70,9 @@ namespace DeskPilot.Shared.DTO
         public string Category { get; set; } = string.Empty;
         public string Snippet { get; set; } = string.Empty;
         public double Score { get; set; }
+        public int ChunkIndex { get; set; }
         public string MatchMode { get; set; } = "Keyword";
+        public string? SourceUrl { get; set; }
 
         public string ScorePercentDisplay => $"{Math.Round(Score * 100)}%";
 
@@ -79,7 +81,16 @@ namespace DeskPilot.Shared.DTO
             get
             {
                 if (string.IsNullOrWhiteSpace(Snippet)) return string.Empty;
-                var text = Snippet
+                var raw = Snippet.TrimStart();
+                if (raw.StartsWith("[Mục:", StringComparison.Ordinal))
+                {
+                    int closeIdx = raw.IndexOf(']');
+                    if (closeIdx > 0 && closeIdx + 1 < raw.Length)
+                    {
+                        raw = raw[(closeIdx + 1)..].TrimStart();
+                    }
+                }
+                var text = raw
                     .Replace("### ", "")
                     .Replace("## ", "")
                     .Replace("# ", "")
@@ -94,18 +105,40 @@ namespace DeskPilot.Shared.DTO
         }
     }
 
+    public class KnowledgeChatTurnDto
+    {
+        public string Role { get; set; } = "user";
+        public string Content { get; set; } = string.Empty;
+    }
+
     public class KnowledgeAskRequest
     {
         public string Query { get; set; } = string.Empty;
         public int TopK { get; set; } = 3;
+        public System.Collections.Generic.List<KnowledgeChatTurnDto>? History { get; set; }
     }
 
     public class KnowledgeAskResponseDto
     {
         public string Answer { get; set; } = string.Empty;
         public string ModelUsed { get; set; } = string.Empty;
+        public string PipelineMode { get; set; } = "Internal RAG";
         public long LatencyMs { get; set; }
         public System.Collections.Generic.List<KnowledgeSearchHitDto> Citations { get; set; } = new();
         public System.Collections.Generic.List<string> PipelineLogs { get; set; } = new();
+    }
+
+    /// <summary>
+    /// Sự kiện SSE từ POST /api/knowledge/ask/stream:
+    /// - Type = "delta": Delta chứa mẩu văn bản mới từ LLM
+    /// - Type = "done": Response chứa kết quả đầy đủ (Answer, Citations, PipelineLogs, ModelUsed, LatencyMs)
+    /// - Type = "error": Error chứa thông báo lỗi
+    /// </summary>
+    public class KnowledgeAskStreamEventDto
+    {
+        public string Type { get; set; } = "delta";
+        public string? Delta { get; set; }
+        public KnowledgeAskResponseDto? Response { get; set; }
+        public string? Error { get; set; }
     }
 }

@@ -1,5 +1,7 @@
+using DeskPilot.Server.Security;
 using DeskPilot.Server.Services;
 using DeskPilot.Shared.DTO;
+using DeskPilot.Shared.Security;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DeskPilot.Server.Controllers
@@ -17,6 +19,7 @@ namespace DeskPilot.Server.Controllers
 
         // GET api/tools?category=System&isActive=true&search=Dns
         [HttpGet]
+        [RequirePermission(Permissions.AssetsView, Permissions.AssetsManage)]
         public async Task<ActionResult<List<ToolDto>>> GetAll(
             [FromQuery] string? category,
             [FromQuery] bool? isActive,
@@ -29,6 +32,7 @@ namespace DeskPilot.Server.Controllers
 
         // GET api/tools/{id:guid}
         [HttpGet("{id:guid}")]
+        [RequirePermission(Permissions.AssetsView, Permissions.AssetsManage)]
         public async Task<ActionResult<ToolDto>> GetById(Guid id, CancellationToken ct = default)
         {
             var tool = await _toolService.GetByIdAsync(id, ct);
@@ -41,6 +45,7 @@ namespace DeskPilot.Server.Controllers
 
         // GET api/tools/by-code/{code}
         [HttpGet("by-code/{code}")]
+        [RequirePermission(Permissions.AssetsView, Permissions.AssetsManage)]
         public async Task<ActionResult<ToolDto>> GetByCode(string code, CancellationToken ct = default)
         {
             var tool = await _toolService.GetByCodeAsync(code, ct);
@@ -53,6 +58,7 @@ namespace DeskPilot.Server.Controllers
 
         // POST api/tools
         [HttpPost]
+        [RequirePermission(Permissions.AssetsManage)]
         public async Task<ActionResult<ToolDto>> Create([FromBody] ToolUpsertRequest request, CancellationToken ct = default)
         {
             if (string.IsNullOrWhiteSpace(request.Code) || string.IsNullOrWhiteSpace(request.Name) || string.IsNullOrWhiteSpace(request.CommandOrScript))
@@ -66,12 +72,18 @@ namespace DeskPilot.Server.Controllers
                 return Conflict(new { message = $"Mã công cụ '{request.Code}' đã tồn tại trong hệ thống." });
             }
 
+            if (string.IsNullOrWhiteSpace(request.Author))
+            {
+                request.Author = HttpContext.GetAuthContext().OperatorName;
+            }
+
             var created = await _toolService.CreateAsync(request, ct);
             return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
         }
 
         // POST api/tools/import
         [HttpPost("import")]
+        [RequirePermission(Permissions.AssetsManage)]
         public async Task<ActionResult<BulkImportResultDto>> Import([FromBody] List<ToolUpsertRequest> requests, CancellationToken ct = default)
         {
             if (requests == null || requests.Count == 0)
@@ -85,6 +97,7 @@ namespace DeskPilot.Server.Controllers
 
         // PUT api/tools/{id:guid}
         [HttpPut("{id:guid}")]
+        [RequirePermission(Permissions.AssetsManage)]
         public async Task<ActionResult<ToolDto>> Update(Guid id, [FromBody] ToolUpsertRequest request, CancellationToken ct = default)
         {
             if (string.IsNullOrWhiteSpace(request.Code) || string.IsNullOrWhiteSpace(request.Name) || string.IsNullOrWhiteSpace(request.CommandOrScript))
@@ -109,6 +122,7 @@ namespace DeskPilot.Server.Controllers
 
         // DELETE api/tools/{id:guid}
         [HttpDelete("{id:guid}")]
+        [RequirePermission(Permissions.AssetsManage)]
         public async Task<ActionResult> Delete(Guid id, CancellationToken ct = default)
         {
             var success = await _toolService.DeleteAsync(id, ct);

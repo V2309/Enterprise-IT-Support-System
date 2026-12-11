@@ -104,6 +104,7 @@ namespace DeskPilot.Server.Services.Agent
                 if (fnCalls.Count == 0)
                 {
                     var finalText = string.Join("\n", parts
+                        .Where(p => p?["thought"]?.GetValue<bool>() != true)
                         .Select(p => p?["text"]?.GetValue<string>())
                         .Where(t => !string.IsNullOrWhiteSpace(t)));
 

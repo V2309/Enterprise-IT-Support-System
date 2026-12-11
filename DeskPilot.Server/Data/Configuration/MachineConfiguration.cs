@@ -50,6 +50,9 @@ namespace DeskPilot.Server.Data.Configuration
             builder.Property(m => m.IsOnline)
                 .HasDefaultValue(false);
 
+            builder.Property(m => m.IsCritical)
+                .HasDefaultValue(false);
+
             builder.Property(m => m.SpoolerStatus)
                 .IsRequired()
                 .HasMaxLength(30)

@@ -13,6 +13,7 @@ namespace DeskPilot.Shared.DTO
         private double _ramUsagePercent;
         private double _freeDiskSpaceGB;
         private bool _isOnline;
+        private bool _isCritical;
         private string _spoolerStatus = "Running";
         private string _statusMessage = "Bình thường";
         private DateTime _lastSeen = DateTime.Now;
@@ -86,6 +87,13 @@ namespace DeskPilot.Shared.DTO
         {
             get => _isOnline;
             set => SetField(ref _isOnline, value);
+        }
+
+        // Đánh dấu máy chủ / máy quan trọng để cảnh báo khẩn khi Offline
+        public bool IsCritical
+        {
+            get => _isCritical;
+            set => SetField(ref _isCritical, value);
         }
 
         // Tình trạng tiến trình in ấn (Running / Stopped)

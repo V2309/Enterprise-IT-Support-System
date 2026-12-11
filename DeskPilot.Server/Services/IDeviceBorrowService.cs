@@ -24,7 +24,11 @@ namespace DeskPilot.Server.Services
 
         Task<DeviceBorrowRecordDto> BorrowAsync(BorrowDeviceRequest request, CancellationToken ct = default);
 
-        Task<DeviceBorrowRecordDto?> ReturnAsync(Guid id, ReturnDeviceRequest request, CancellationToken ct = default);
+        Task<DeviceBorrowRecordDto?> ApproveAsync(Guid id, ApproveBorrowRequest? request, string approvedBy, Guid? approvedByUserId = null, CancellationToken ct = default);
+
+        Task<DeviceBorrowRecordDto?> RejectAsync(Guid id, RejectBorrowRequest request, string rejectedBy, Guid? rejectedByUserId = null, CancellationToken ct = default);
+
+        Task<DeviceBorrowRecordDto?> ReturnAsync(Guid id, ReturnDeviceRequest request, Guid? receivedByUserId = null, CancellationToken ct = default);
 
         Task<bool> DeleteAsync(Guid id, CancellationToken ct = default);
     }

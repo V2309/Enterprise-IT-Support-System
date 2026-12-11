@@ -5,6 +5,8 @@ import { BorrowRequest, Device, DeviceBorrowRecord } from "@/types/device";
 import { borrowService } from "@/services/borrowService";
 import { getErrorMessage } from "@/lib/errors";
 
+const STORAGE_USER_KEY = "deskpilot_portal_user";
+
 interface UseBorrowPortalOptions {
   user: string;
   machineId: string;
@@ -14,11 +16,32 @@ interface UseBorrowPortalOptions {
 export function useBorrowPortal({ user, machineId, onError }: UseBorrowPortalOptions) {
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [activeUser, setActiveUser] = useState(user);
 
   const [devices, setDevices] = useState<Device[]>([]);
   const [myBorrows, setMyBorrows] = useState<DeviceBorrowRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMyBorrows, setLoadingMyBorrows] = useState(false);
+
+  useEffect(() => {
+    if (user) {
+      setActiveUser(user);
+      try { localStorage.setItem(STORAGE_USER_KEY, user); } catch {}
+    } else {
+      try {
+        const saved = localStorage.getItem(STORAGE_USER_KEY);
+        if (saved) setActiveUser(saved);
+      } catch {}
+    }
+  }, [user]);
+
+  const updateActiveUser = useCallback((name: string) => {
+    const trimmed = name.trim();
+    setActiveUser(trimmed);
+    try {
+      if (trimmed) localStorage.setItem(STORAGE_USER_KEY, trimmed);
+    } catch {}
+  }, []);
 
   const fetchDevices = useCallback(async () => {
     try {
@@ -33,33 +56,40 @@ export function useBorrowPortal({ user, machineId, onError }: UseBorrowPortalOpt
     }
   }, [onError]);
 
-  const fetchMyBorrows = useCallback(async () => {
-    if (!user) return;
+  const fetchMyBorrows = useCallback(async (overrideUser?: string) => {
+    const targetUser = (overrideUser ?? activeUser).trim();
+    if (!targetUser) return;
     try {
       setLoadingMyBorrows(true);
-      const data = await borrowService.getMyBorrows(user, machineId);
+      const data = await borrowService.getMyBorrows(targetUser, machineId);
       setMyBorrows(data);
     } catch (err: unknown) {
       console.error(err);
-      onError(getErrorMessage(err, "Không thể tải danh sách thiết bị đang mượn"));
+      onError(getErrorMessage(err, "Không thể tải danh sách phiếu mượn"));
     } finally {
       setLoadingMyBorrows(false);
     }
-  }, [user, machineId, onError]);
+  }, [activeUser, machineId, onError]);
 
   useEffect(() => {
     fetchDevices();
-    if (user) {
-      fetchMyBorrows();
+  }, [fetchDevices]);
+
+  useEffect(() => {
+    if (activeUser) {
+      fetchMyBorrows(activeUser);
     }
-  }, [fetchDevices, fetchMyBorrows, user]);
+  }, [activeUser, fetchMyBorrows]);
 
   const submitBorrow = useCallback(
     async (payload: BorrowRequest) => {
       await borrowService.submitBorrowRequest(payload);
-      await Promise.all([fetchDevices(), fetchMyBorrows()]);
+      if (payload.borrowerName) {
+        updateActiveUser(payload.borrowerName);
+      }
+      await Promise.all([fetchDevices(), fetchMyBorrows(payload.borrowerName || activeUser)]);
     },
-    [fetchDevices, fetchMyBorrows]
+    [fetchDevices, fetchMyBorrows, updateActiveUser, activeUser]
   );
 
   const categoryCounts = useMemo(() => {
@@ -78,19 +108,22 @@ export function useBorrowPortal({ user, machineId, onError }: UseBorrowPortalOpt
         !q ||
         d.name.toLowerCase().includes(q) ||
         d.deviceCode.toLowerCase().includes(q) ||
+        (d.model && d.model.toLowerCase().includes(q)) ||
         (d.specifications && d.specifications.toLowerCase().includes(q));
       return matchCategory && matchSearch;
     });
   }, [devices, selectedCategory, searchQuery]);
 
   const myActiveCount = useMemo(() => {
-    return myBorrows.filter((b) => b.status === "Borrowing").length;
+    return myBorrows.filter((b) => b.status === "Borrowing" || b.status === "Pending").length;
   }, [myBorrows]);
 
   return {
     devices,
     filteredDevices,
     myBorrows,
+    activeUser,
+    updateActiveUser,
     loading,
     loadingMyBorrows,
     selectedCategory,

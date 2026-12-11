@@ -23,16 +23,30 @@ namespace DeskPilot.Server.Services
             }
         }
 
-        // Ghi nhận heartbeat, trả về bản snapshot để broadcast
+        // Ghi nhận heartbeat, trả về bản snapshot để broadcast (giữ nguyên cờ IsCritical từ server)
         public MachineStatusDto Upsert(MachineStatusDto status)
         {
+            var existingCritical = _machines.TryGetValue(status.MachineName, out var prev) && prev.IsCritical;
             var snapshot = Copy(status);
             snapshot.IsOnline = true;
+            snapshot.IsCritical = existingCritical || status.IsCritical;
             snapshot.LastSeen = DateTime.UtcNow;
 
             _machines[snapshot.MachineName] = snapshot;
             _dirty[snapshot.MachineName] = 0;
             return Copy(snapshot);
+        }
+
+        public MachineStatusDto? SetCritical(string machineName, bool isCritical)
+        {
+            if (string.IsNullOrWhiteSpace(machineName)) return null;
+            if (!_machines.TryGetValue(machineName, out var current)) return null;
+
+            var updated = Copy(current);
+            updated.IsCritical = isCritical;
+            _machines[machineName] = updated;
+            _dirty[machineName] = 0;
+            return Copy(updated);
         }
 
         public bool IsOnline(string machineName) =>
@@ -106,6 +120,7 @@ namespace DeskPilot.Server.Services
             FreeDiskSpaceGB = s.FreeDiskSpaceGB,
             DiskUsagePercent = s.DiskUsagePercent,
             IsOnline = s.IsOnline,
+            IsCritical = s.IsCritical,
             SpoolerStatus = s.SpoolerStatus,
             StatusMessage = s.StatusMessage,
             LastSeen = s.LastSeen,

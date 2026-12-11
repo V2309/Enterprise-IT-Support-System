@@ -156,10 +156,15 @@
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
 
-                        <DataGridTemplateColumn Header="THAO TÁC" Width="100">
+                        <DataGridTemplateColumn Header="THAO TÁC" Width="136">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate DataType="h:DeviceRow">
                                     <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="4,0">
+                                        <Button Width="30" Height="30" Padding="0" Background="{StaticResource BrandTint}" CornerRadius="8"
+                                                BorderThickness="0" Cursor="Hand" Click="BtnShowQr_Click" ToolTip.Tip="Xem &amp; tải mã QR thiết bị">
+                                            <PathIcon Data="M3 11h8V3H3v8zm2-6h4v4H5V5zm8-2v8h8V3h-8zm6 6h-4V5h4v4zM3 21h8v-8H3v8zm2-6h4v4H5v-4zm13 2h-2v2h2v2h2v-4h-2zm-2-4h-2v2h2v-2zm4 0h-2v2h2v-2zm-2 2h-2v2h2v-2zm-4 4h2v2h-2v-2z"
+                                                      Width="13" Height="13" Foreground="{StaticResource BrandPrimary}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Button>
                                         <Button Width="30" Height="30" Padding="0" Background="{StaticResource SurfaceMutedBg}" CornerRadius="8"
                                                 BorderThickness="0" Cursor="Hand" Click="BtnEditRow_Click" ToolTip.Tip="Chỉnh sửa thiết bị">
                                             <PathIcon Data="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"

@@ -15,11 +15,16 @@ namespace DeskPilot.Server.Services.Chat
 
         private readonly IChatService _chatService;
         private readonly IHubContext<SupportHub> _hubContext;
+        private readonly ITicketService? _ticketService;
 
-        public ChatDispatchService(IChatService chatService, IHubContext<SupportHub> hubContext)
+        public ChatDispatchService(
+            IChatService chatService,
+            IHubContext<SupportHub> hubContext,
+            ITicketService? ticketService = null)
         {
             _chatService = chatService;
             _hubContext = hubContext;
+            _ticketService = ticketService;
         }
 
         public async Task<ChatMessageDto> SendAndBroadcastAsync(
@@ -62,6 +67,16 @@ namespace DeskPilot.Server.Services.Chat
 
             await _hubContext.Clients.Group(SupportHub.AdminsGroup).SendAsync("ReceiveChatMessage", chatDto, ct);
             await _hubContext.Clients.Group(SupportHub.MachineGroup(machineName)).SendAsync("ReceiveChatMessage", chatDto, ct);
+
+            // Ghi nhận FirstResponseAt tự động khi IT Admin (người thật) trả lời chat cho máy đang có ticket mở
+            if (isFromAdmin && !isFromAi && _ticketService != null)
+            {
+                var updatedTickets = await _ticketService.RecordFirstResponseByMachineAsync(machineName, ct);
+                foreach (var updated in updatedTickets)
+                {
+                    await _hubContext.Clients.Group(SupportHub.AdminsGroup).SendAsync("ReceiveTicketUpdated", updated, ct);
+                }
+            }
 
             return chatDto;
         }

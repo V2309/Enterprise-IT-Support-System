@@ -1,15 +1,18 @@
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using DeskPilot.Server.Security;
 using DeskPilot.Server.Services.Agent;
 using DeskPilot.Shared;
 using DeskPilot.Shared.DTO;
+using DeskPilot.Shared.Security;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DeskPilot.Server.Controllers
 {
     [ApiController]
     [Route("api/ai")]
+    [RequirePermission(Permissions.AiCopilot)]
     public class AiAgentController : ControllerBase
     {
         private readonly IAiAgentService _aiAgent;
@@ -35,8 +38,8 @@ namespace DeskPilot.Server.Controllers
                 });
             }
 
-            var operatorName = Request.Headers[HubHeaders.OperatorName].ToString();
-            if (string.IsNullOrWhiteSpace(operatorName)) operatorName = "IT Admin";
+            var auth = HttpContext.GetAuthContext();
+            var operatorName = auth.OperatorName;
 
             try
             {
@@ -67,8 +70,8 @@ namespace DeskPilot.Server.Controllers
                 });
             }
 
-            var operatorName = Request.Headers[HubHeaders.OperatorName].ToString();
-            if (string.IsNullOrWhiteSpace(operatorName)) operatorName = "IT Admin";
+            var auth = HttpContext.GetAuthContext();
+            var operatorName = auth.OperatorName;
 
             try
             {

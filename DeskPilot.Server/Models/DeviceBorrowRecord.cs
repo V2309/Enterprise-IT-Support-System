@@ -20,7 +20,7 @@ namespace DeskPilot.Server.Models
         public DateTime? ExpectedReturnDate { get; set; }              // Ngày dự kiến trả
         public DateTime? ActualReturnDate { get; set; }                // Ngày thực tế trả
 
-        public BorrowStatus Status { get; set; } = BorrowStatus.Borrowing;
+        public BorrowStatus Status { get; set; } = BorrowStatus.Pending;
 
         public string? Purpose { get; set; }                           // Mục đích mượn
         public string? InitialCondition { get; set; }                  // Tình trạng khi bàn giao
@@ -28,6 +28,10 @@ namespace DeskPilot.Server.Models
 
         public string? HandledBy { get; set; }                         // IT phụ trách bàn giao
         public string? ReceivedBy { get; set; }                        // IT phụ trách nhận trả
+        public Guid? ApprovedByUserId { get; set; }                    // ID người duyệt / từ chối
+        public string? ApprovedBy { get; set; }                        // Tên người duyệt / từ chối
+        public DateTime? ApprovedAt { get; set; }                      // Thời điểm duyệt / từ chối
+        public string? RejectionReason { get; set; }                   // Lý do từ chối (nếu Rejected)
         public string? Notes { get; set; }
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

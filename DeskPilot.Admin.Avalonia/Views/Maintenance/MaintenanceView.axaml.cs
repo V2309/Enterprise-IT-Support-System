@@ -33,6 +33,20 @@ public partial class MaintenanceView : UserControl
         if (ViewModel != null) await ViewModel.LoadMaintenanceSchedulesAsync();
     }
 
+    private async void BtnRunReminders_Click(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel == null) return;
+        var (ok, err, data) = await ViewModel.RunMaintenanceRemindersAsync();
+        if (ok && data != null)
+        {
+            await ModalDialogService.ShowSuccessAsync("Hoàn tất quét nhắc lịch", data.Summary);
+        }
+        else
+        {
+            await ModalDialogService.ShowErrorAsync("Không thể quét nhắc lịch", err ?? "Đã xảy ra lỗi.");
+        }
+    }
+
     private async void BtnFilter_Click(object? sender, RoutedEventArgs e)
     {
         if (ViewModel == null) return;

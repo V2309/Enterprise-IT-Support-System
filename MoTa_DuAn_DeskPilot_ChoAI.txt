@@ -1,0 +1,325 @@
+================================================================================
+        MÔ TẢ DỰ ÁN "DESKPILOT" — TÀI LIỆU NGỮ CẢNH CHO AI VIẾT TIỂU LUẬN
+================================================================================
+
+HƯỚNG DẪN CHO AI ĐỌC FILE NÀY
+--------------------------------------------------------------------------------
+- Đây là mô tả đầy đủ về một đồ án phần mềm có thật tên là DeskPilot.
+- Hãy dùng thông tin trong file này làm nguồn sự thật duy nhất. KHÔNG bịa thêm
+  chức năng, công nghệ, số liệu đo đạc hay kết quả khảo sát không có ở đây.
+- Viết tiểu luận bằng tiếng Việt, văn phong học thuật, dễ hiểu. Thuật ngữ
+  kỹ thuật tiếng Anh giữ nguyên, có giải thích ngắn lần đầu xuất hiện.
+- Các mục để trong [NGOẶC VUÔNG] là thông tin người dùng sẽ tự điền.
+- Gợi ý dàn ý tiểu luận nằm ở cuối file (Phần 12).
+
+
+1. THÔNG TIN CHUNG
+--------------------------------------------------------------------------------
+- Tên dự án      : DeskPilot — Hệ thống hỗ trợ kỹ thuật IT doanh nghiệp
+                   (Enterprise IT Support System)
+- Loại sản phẩm  : Hệ thống phần mềm phân tán gồm Server + ứng dụng Desktop
+                   + Web portal, có tích hợp Trí tuệ nhân tạo (AI).
+- Sinh viên      : [HỌ TÊN] — MSSV: [MSSV] — Lớp: [LỚP]
+- Môn học        : [TÊN MÔN] — Giảng viên: [TÊN GV]
+- Ngôn ngữ chính : C# (.NET 10), TypeScript
+
+
+2. BỐI CẢNH VÀ VẤN ĐỀ THỰC TẾ
+--------------------------------------------------------------------------------
+Trong một doanh nghiệp có nhiều máy tính (máy trạm), bộ phận IT thường gặp:
+- Không biết máy nào đang quá tải CPU/RAM, sắp đầy ổ đĩa, hay đã mất kết nối
+  cho tới khi nhân viên phàn nàn.
+- Nhân viên báo lỗi qua điện thoại, Zalo, email... rời rạc, khó theo dõi,
+  dễ bị sót, không có lịch sử xử lý.
+- Nhiều lỗi rất đơn giản (kẹt máy in, lỗi DNS, đầy file tạm) nhưng IT vẫn
+  phải đi tới tận bàn để sửa, tốn thời gian.
+- Tài sản IT (laptop, màn hình, máy in...) cho mượn bằng sổ tay/Excel,
+  khó biết ai đang mượn, đã quá hạn chưa.
+- Lịch bảo trì định kỳ (vệ sinh máy, quét virus, sao lưu) dễ bị quên.
+- Không có nhật ký ghi lại ai đã can thiệp gì vào máy nào (thiếu truy vết).
+
+=> DeskPilot ra đời để gom tất cả các việc trên về MỘT hệ thống tập trung,
+   hoạt động theo THỜI GIAN THỰC, và có AI hỗ trợ tự động xử lý lỗi cấp 1.
+
+
+3. MỤC TIÊU CỦA DỰ ÁN
+--------------------------------------------------------------------------------
+1) Giám sát sức khỏe phần cứng (CPU, RAM, Disk) của toàn bộ máy trạm theo
+   thời gian thực, tự phát hiện máy bị offline.
+2) Cho nhân viên báo lỗi nhanh bằng 1 cú bấm hoặc mô tả tự do, và chat trực
+   tiếp với IT (có gửi ảnh chụp màn hình).
+3) Cho IT Admin gửi lệnh khắc phục từ xa xuống đúng máy và nhận kết quả ngay.
+4) Quản lý tài sản IT: thiết bị, công cụ/script, lịch bảo trì, mượn/trả.
+5) Ghi nhật ký (Audit Log) mọi thao tác can thiệp để truy vết.
+6) Ứng dụng AI (Google Gemini, dự phòng OpenAI) để:
+   - Tự trả lời và chẩn đoán lỗi cho nhân viên (AI hỗ trợ cấp 1 - L1).
+   - Cho IT Admin ra lệnh/truy vấn hệ thống bằng tiếng Việt tự nhiên.
+   - Tra cứu kho kiến thức nội bộ (kỹ thuật RAG).
+
+
+4. ĐỐI TƯỢNG SỬ DỤNG
+--------------------------------------------------------------------------------
+- Nhân viên (người dùng cuối): dùng ứng dụng Client cài trên máy mình để xem
+  sức khỏe máy, báo lỗi, chat với IT/AI; dùng Web Portal để mượn thiết bị.
+  Không cần đăng nhập — định danh bằng tên máy + tên người dùng Windows.
+- IT Admin / Kỹ thuật viên: dùng ứng dụng Admin để giám sát, xử lý ticket,
+  gửi lệnh từ xa, quản lý tài sản, bảo trì, dùng AI Copilot.
+
+
+5. KIẾN TRÚC TỔNG THỂ
+--------------------------------------------------------------------------------
+Mô hình: Client – Server – Admin – Web, kiến trúc 3 tầng (3-tier):
+  - Tầng trình bày (Presentation): Client, Admin, Web.
+  - Tầng ứng dụng (Application) : DeskPilot.Server (nghiệp vụ, API, Hub).
+  - Tầng dữ liệu (Data)         : PostgreSQL thông qua Entity Framework Core.
+
+Giao tiếp lai (hybrid):
+  - SignalR (dựa trên WebSocket): kênh 2 chiều thời gian thực, dùng cho
+    heartbeat, ticket mới, lệnh từ xa, kết quả lệnh, chat.
+  - REST API (HTTP): dùng cho các thao tác CRUD (thêm/sửa/xóa/xem) dữ liệu
+    quản lý như thiết bị, công cụ, bảo trì, mượn trả, kiến thức.
+
+Sơ đồ đơn giản:
+
+  [Client - máy trạm] --heartbeat 3s / ticket / chat--> [SERVER]
+  [Client - máy trạm] <--------- lệnh từ xa ----------- [SERVER]
+  [Client - máy trạm] --------- kết quả lệnh ---------> [SERVER]
+  [Admin - IT]        <== SignalR + REST API ==>        [SERVER]
+  [Web Portal]        ======== REST API =======>        [SERVER]
+                                                    [SERVER] <--> [PostgreSQL]
+                                                    [SERVER] <--> [Gemini / OpenAI]
+                                                    [SERVER] <--> [ImageKit CDN]
+
+
+6. CÁC THÀNH PHẦN (PROJECT) TRONG SOLUTION
+--------------------------------------------------------------------------------
+a) DeskPilot.Server — Backend trung tâm (ASP.NET Core)
+   - SupportHub (SignalR): trung tâm giao tiếp real-time, chia nhóm "admins"
+     và "machine:{tên máy}" để gửi đúng đối tượng.
+   - 10 REST Controller: Machines, Tickets, ActionLogs, Devices, Tools,
+     Maintenance, DeviceBorrows, Chat, Knowledge, AiAgent.
+   - Service Layer tổ chức theo nghiệp vụ (domain): Machines, Tickets,
+     ActionLogs, Devices, Tools, Maintenance, Chat, Knowledge, Agent (AI),
+     Storage (ImageKit), Background (dịch vụ chạy nền).
+   - MachineStateCache: cache trạng thái máy trong RAM.
+   - HeartbeatMonitorService: dịch vụ nền phát hiện máy offline.
+   - Bảo mật bằng API Key + Middleware.
+   - Đóng gói bằng Docker.
+
+b) DeskPilot.Client — Agent cài trên máy nhân viên (WPF, Windows)
+   - Thu thập CPU, RAM, Disk, trạng thái Print Spooler, top tiến trình
+     ngốn tài nguyên.
+   - Gửi heartbeat mỗi 3 giây; tự kết nối lại khi mất mạng.
+   - Báo lỗi nhanh 1-click ("Kẹt máy in", "Mất mạng", "Máy chậm") hoặc mô tả tự do.
+   - Tự sửa nhanh (Auto-Fix): Restart Print Spooler + Flush DNS.
+   - Nhận và thực thi lệnh từ xa, gửi kết quả về.
+   - Chat với IT và với AI hỗ trợ; gửi ảnh, dán ảnh bằng Ctrl+V.
+   - Chạy ẩn dưới khay hệ thống (System Tray), có thông báo Windows.
+
+c) DeskPilot.Admin (WPF) và DeskPilot.Admin.Avalonia (đa nền tảng)
+   - Ứng dụng quản trị cho IT, giao diện kiểu SPA nhiều tab, mô hình MVVM.
+   - Trang tổng quan dạng Bento Grid: thẻ KPI + biểu đồ (xu hướng 7 ngày,
+     donut trạng thái thiết bị, biểu đồ cột phân bố).
+   - Giám sát máy (online/offline, CPU/RAM/Disk, lịch sử 30 điểm dữ liệu),
+     cảnh báo vượt ngưỡng, Live Feed sự kiện.
+   - Quản lý Ticket, Action Log, Thiết bị, Công cụ, Bảo trì, Mượn trả,
+     Kho kiến thức; import hàng loạt CSV/JSON; phân trang, xóa nhiều dòng.
+   - Remote Task Manager: xem tiến trình và kết thúc tiến trình từ xa.
+   - AI Command Bar / Copilot: ra lệnh bằng tiếng Việt tự nhiên.
+
+d) DeskPilot.Web — Cổng mượn thiết bị cho nhân viên
+   (Next.js 15, React 19, TypeScript, Tailwind CSS)
+   - Duyệt danh sách thiết bị còn trống, lọc theo danh mục, tìm kiếm.
+   - Gửi yêu cầu mượn (họ tên, phòng ban, liên hệ, mục đích, ngày trả dự kiến).
+   - Xem danh sách thiết bị mình đang mượn.
+
+e) DeskPilot.Shared — Thư viện dùng chung
+   - DTO (đối tượng truyền dữ liệu), HubProtocol, danh sách lệnh từ xa hợp lệ.
+   - Giúp Client/Server/Admin dùng chung một "ngôn ngữ" dữ liệu.
+
+f) DeskPilot.Tests — Kiểm thử tự động bằng xUnit.
+
+
+7. CÔNG NGHỆ SỬ DỤNG (VÀ LÝ DO)
+--------------------------------------------------------------------------------
+- .NET 10 / C#           : nền tảng chính cho Server, Client, Admin, Shared.
+- ASP.NET Core           : xây dựng Web API và SignalR Hub hiệu năng cao.
+- SignalR (WebSocket)    : giao tiếp hai chiều real-time, Server chủ động đẩy
+                           dữ liệu xuống mà không cần client hỏi liên tục.
+- Entity Framework Core  : ORM, ánh xạ class C# thành bảng; tự migrate khi
+                           khởi động; quy ước đặt tên snake_case.
+- PostgreSQL             : CSDL quan hệ mã nguồn mở, ổn định.
+- WPF + WPF-UI           : giao diện desktop Windows theo Fluent Design.
+- Avalonia UI            : bản Admin chạy đa nền tảng (Windows/macOS/Linux).
+- MVVM                   : tách giao diện (View) khỏi logic (ViewModel).
+- Next.js/React/TS/Tailwind: xây Web Portal hiện đại, có kiểu dữ liệu tĩnh.
+- Google Gemini API      : mô hình AI chính (chat, streaming SSE, function calling,
+                           vision, và tạo vector embedding 768 chiều).
+- OpenAI API             : dự phòng sinh câu trả lời khi Gemini quá tải.
+- Tavily Search API      : tìm kiếm Web dự phòng khi kho SOP nội bộ không có tài liệu khớp.
+- ImageKit               : lưu trữ và phân phối ảnh chat qua CDN.
+- Docker / docker-compose: đóng gói và triển khai Server dễ dàng.
+- xUnit                  : kiểm thử đơn vị.
+
+
+8. CÁC LUỒNG HOẠT ĐỘNG CHÍNH
+--------------------------------------------------------------------------------
+Luồng 1 — Giám sát Heartbeat:
+  Client đọc CPU/RAM/Disk mỗi 3 giây -> gửi lên Server qua SignalR ->
+  Server cập nhật cache trong RAM -> đẩy ngay cho tất cả Admin đang mở ->
+  cứ 30 giây Server mới ghi gom (batch) xuống PostgreSQL để giảm tải DB.
+
+Luồng 2 — Phát hiện Offline:
+  HeartbeatMonitorService quét mỗi 5 giây; máy nào quá 15 giây không gửi
+  heartbeat thì bị đánh dấu Offline và Admin được thông báo.
+
+Luồng 3 — Ticket sự cố:A
+  Nhân viên bấm báo lỗi -> Server lưu ticket -> Admin nhận thông báo
+  (toast + âm thanh) -> IT xử lý và bấm Resolve -> Server lưu thời điểm
+  hoàn tất và ghi nhật ký trong cùng một giao dịch.
+
+Luồng 4 — Lệnh từ xa:
+  Admin chọn máy + lệnh -> Server kiểm tra lệnh hợp lệ -> ghi Action Log ->
+  chuyển lệnh tới đúng máy -> Client thực thi -> gửi kết quả -> Admin thấy
+  thông báo thành công/thất bại.
+  Các lệnh hỗ trợ: RestartSpooler, FlushDns, ClearTempFiles, ResetNetwork,
+  KillProcess (có chặn tiến trình hệ thống quan trọng, chống trùng PID).
+
+Luồng 5 — Chat có ảnh:
+  Người gửi chọn/dán ảnh -> xem trước -> bấm Gửi -> ảnh upload lên Server ->
+  Server đẩy lên ImageKit (khóa bí mật chỉ nằm ở Server) -> nhận URL ->
+  lưu tin nhắn + URL vào DB -> phát real-time cho bên kia.
+
+Luồng 6 — Mượn thiết bị:
+  Nhân viên vào Web Portal -> chọn thiết bị trống -> điền form mượn ->
+  Server tạo bản ghi mượn (trạng thái: Đang mượn / Đã trả / Quá hạn) ->
+  IT theo dõi, xác nhận trả kèm tình trạng thiết bị.
+
+
+9. PHẦN TRÍ TUỆ NHÂN TẠO (ĐIỂM NỔI BẬT)
+--------------------------------------------------------------------------------
+a) AI hỗ trợ cấp 1 cho nhân viên (ClientSupportAgent):
+   - Nhận câu hỏi hoặc ảnh chụp lỗi (AI đọc được ảnh - Vision).
+   - Đọc thông số máy real-time (CPU/RAM/Disk, tiến trình) để chẩn đoán.
+   - Đề xuất chạy lệnh sửa lỗi, CHỈ thực thi khi nhân viên bấm xác nhận.
+   - Nếu không tự giải quyết được -> tự động chuyển thành Ticket gửi IT.
+
+b) AI Copilot cho IT Admin (AdminCopilotAgent):
+   - IT gõ tiếng Việt tự nhiên, ví dụ: "liệt kê máy đang quá tải RAM",
+     "tạo lịch quét virus hàng tháng cho phòng Kế toán",
+     "flush DNS cho tất cả máy phòng Kinh doanh".
+   - Dùng kỹ thuật Function Calling: AI chọn hàm hệ thống phù hợp để gọi.
+   - Luôn có bước xác nhận trước khi thực hiện hành động thay đổi dữ liệu.
+
+c) Kho kiến thức nội bộ với Hybrid RAG
+   (RAG = Retrieval-Augmented Generation: truy xuất tài liệu rồi mới sinh câu trả lời):
+   - Lưu tài liệu hướng dẫn/SOP; tự cắt thành đoạn nhỏ có gắn đường dẫn tiêu đề
+     (`ChunkWithHeadings`), lưu băm nội dung (`content_hash`) để khi sửa bài chỉ
+     nhúng lại các đoạn thực sự thay đổi (tiết kiệm chi phí token).
+   - Chuẩn hóa một không gian vector duy nhất bằng Gemini `gemini-embedding-001`
+     (cố định 768 chiều, phân biệt `taskType` `RETRIEVAL_DOCUMENT` / `RETRIEVAL_QUERY`,
+     tự đồng bộ nền theo lô), kết hợp chỉ mục Okapi BM25 tiếng Việt không dấu +
+     từ đồng nghĩa IT trên RAM (SIMD). Khi mất kết nối embedding tự rơi an toàn
+     về tìm kiếm từ khóa thay vì trộn vector khác không gian.
+   - Phản hồi dạng Streaming SSE theo thời gian thực kèm trích dẫn nguồn; có bộ
+     nhớ đệm (cache) câu trả lời nội bộ & Tavily Web, đồng thời tự động chặn
+     không gửi câu hỏi chứa thông số/mật khẩu nội bộ công ty ra Web bên ngoài.
+   - Có bộ kiểm thử đánh giá chất lượng truy xuất (RAG Eval Suite 25 câu hỏi
+     trong/ngoài phạm vi đo Recall@3, MRR và tỷ lệ từ chối đúng trên xUnit).
+
+d) Độ tin cậy khi vận hành AI:
+   - Thử lại với exponential backoff + jitter, giới hạn thời gian mỗi lần gọi.
+   - Giới hạn vòng lặp gọi tool (thời gian, lỗi lặp, số token).
+   - Khóa tuần tự theo từng máy để tránh xử lý chồng chéo.
+   - Idempotency (một yêu cầu không bị thực hiện 2 lần), lưu Agent Trace
+     (vết suy luận) và Semantic Memory (ghi nhớ) xuống PostgreSQL.
+   - Tự chuyển sang OpenAI khi Gemini quá tải hoặc lỗi tạm thời.
+
+
+10. CƠ SỞ DỮ LIỆU (PostgreSQL, đặt tên snake_case)
+--------------------------------------------------------------------------------
+- machines               : máy trạm và trạng thái CPU/RAM/Disk, online/offline
+- tickets                : phiếu yêu cầu hỗ trợ (trạng thái, thời điểm hoàn tất)
+- action_logs            : nhật ký lệnh IT đã gửi xuống máy
+- devices                : tài sản thiết bị (mã, serial, model, hãng, IP, MAC,
+                           phòng ban, người dùng, ngày mua, bảo hành, trạng thái)
+- device_borrow_records  : lịch sử mượn/trả thiết bị
+- tools                  : công cụ/script IT (loại, phiên bản, tác giả)
+- maintenance_schedules  : lịch bảo trì (loại, tần suất, kỹ thuật viên, quá hạn)
+- chat_messages          : tin nhắn chat (nội dung, đường dẫn ảnh)
+- knowledge_articles     : bài viết kho kiến thức
+- knowledge_chunks       : các đoạn nhỏ + vector của bài viết
+- ai_agent_traces        : vết hoạt động của AI
+- ai_idempotency_records : chống thực thi trùng
+- ai_memory_notes        : bộ nhớ ngữ nghĩa của AI
+
+Các enum chính: TicketStatus, DeviceStatus, DeviceType, BorrowStatus,
+MaintenanceStatus, MaintenanceType, MaintenanceFrequency, ToolCategory.
+
+
+11. BẢO MẬT, HIỆU NĂNG, TRIỂN KHAI
+--------------------------------------------------------------------------------
+Bảo mật:
+- Xác thực bằng API Key qua header X-Api-Key, 2 vai trò: Admin và Agent.
+- So sánh khóa bằng thời gian hằng (FixedTimeEquals) chống tấn công timing.
+- REST API chỉ dành cho Admin; Agent chỉ được dùng SignalR Hub.
+- Middleware chặn sớm (mã 401/403) trước khi vào controller.
+- Khóa bí mật (DB, AI, ImageKit) để trong file .env, không đưa lên Git.
+- Lệnh từ xa phải nằm trong danh sách cho phép; chặn kill tiến trình hệ thống.
+
+Hiệu năng:
+- Cache trạng thái máy trong RAM, đọc tức thì không cần truy vấn DB.
+- Ghi gom (batch) xuống DB mỗi 30 giây thay vì ghi mỗi 3 giây.
+- Phân trang 10 dòng/trang; trang tổng quan chỉ lấy 5 bản ghi mới nhất.
+
+Triển khai:
+- Server chạy bằng Docker (docker compose up), cổng 5000, tự migrate DB.
+- Client/Admin build thành file chạy trên Windows.
+- Web chạy bằng Node.js (npm run dev / build).
+
+Tổ chức mã nguồn (Clean code):
+- Controller/Hub chỉ nhận yêu cầu, toàn bộ nghiệp vụ nằm ở Service.
+- Model chỉ chứa Entity và Enum; cấu hình bảng tách riêng ở Data/Configuration.
+- Dependency Injection cấu hình tại Program.cs.
+- ViewModel bên Admin tách thành nhiều file theo module (partial class).
+
+
+12. GỢI Ý DÀN Ý TIỂU LUẬN
+--------------------------------------------------------------------------------
+Chương 1. Tổng quan đề tài
+  1.1 Lý do chọn đề tài (dựa vào Phần 2)
+  1.2 Mục tiêu (Phần 3)
+  1.3 Đối tượng và phạm vi (Phần 4)
+  1.4 Phương pháp thực hiện
+Chương 2. Cơ sở lý thuyết và công nghệ
+  - Mô hình Client-Server, kiến trúc 3 tầng
+  - WebSocket & SignalR, REST API
+  - ORM & Entity Framework Core, PostgreSQL
+  - WPF/Avalonia và mô hình MVVM; Next.js/React
+  - Mô hình ngôn ngữ lớn (LLM), Function Calling, RAG, Vector Embedding
+  - Docker
+Chương 3. Phân tích và thiết kế hệ thống
+  - Yêu cầu chức năng / phi chức năng
+  - Sơ đồ kiến trúc (Phần 5), các thành phần (Phần 6)
+  - Luồng nghiệp vụ / sơ đồ tuần tự (Phần 8)
+  - Thiết kế cơ sở dữ liệu (Phần 10)
+  - Thiết kế bảo mật (Phần 11)
+Chương 4. Hiện thực và kết quả
+  - Mô tả từng phân hệ: Client, Admin, Web, Server, AI (Phần 6, 9)
+  - [CHÈN ẢNH CHỤP MÀN HÌNH DO NGƯỜI DÙNG CUNG CẤP]
+  - Kiểm thử (xUnit)
+Chương 5. Kết luận và hướng phát triển
+  - Kết quả đạt được, ưu điểm (real-time, tập trung, có AI)
+  - Hạn chế (gợi ý trung thực):
+      + Client hiện chỉ chạy trên Windows.
+      + Xác thực bằng API Key dùng chung, chưa có đăng nhập từng người
+        dùng/phân quyền chi tiết (chưa có JWT/SSO).
+      + Phụ thuộc dịch vụ AI và lưu trữ ảnh bên ngoài (cần Internet, có chi phí).
+      + Tập lệnh từ xa còn giới hạn.
+  - Hướng phát triển: đăng nhập SSO/Active Directory, phân quyền theo vai trò,
+    Client cho macOS/Linux, ứng dụng di động, báo cáo/thống kê nâng cao,
+    cảnh báo qua email/Telegram, tự động bảo trì theo lịch, mở rộng tập lệnh.
+
+================================================================================
+                                  HẾT
+================================================================================

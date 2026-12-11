@@ -79,6 +79,7 @@ public partial class MachineTaskManagerDialog : UserControl
 
         BadgeOnline.IsVisible = _machine.IsOnline;
         BadgeOffline.IsVisible = !_machine.IsOnline;
+        UpdateCriticalButtonUi();
 
         var processes = _machine.TopProcesses ?? new List<ProcessInfoDto>();
         bool hasProcesses = processes.Count > 0;
@@ -88,11 +89,60 @@ public partial class MachineTaskManagerDialog : UserControl
         ProcessItemsControl.ItemsSource = processes.ToList();
     }
 
+    private void UpdateCriticalButtonUi()
+    {
+        BtnToggleCritical.Content = _machine.IsCritical ? "★ Máy quan trọng" : "☆ Máy thường";
+        BtnToggleCritical.Classes.Set("btnTinted", _machine.IsCritical);
+        BtnToggleCritical.Classes.Set("btnGhost", !_machine.IsCritical);
+    }
+
+    private async void BtnToggleCritical_Click(object? sender, RoutedEventArgs e)
+    {
+        var next = !_machine.IsCritical;
+        var (ok, err) = await _viewModel.SetMachineCriticalAsync(_machine.MachineName, next);
+        if (ok)
+        {
+            _machine.IsCritical = next;
+            UpdateCriticalButtonUi();
+            ShowBanner(
+                next
+                    ? $"★ Đã đánh dấu {_machine.MachineName} là máy quan trọng (sẽ gửi Email cảnh báo ngay khi Offline)."
+                    : $"Đã bỏ đánh dấu máy quan trọng cho {_machine.MachineName}.",
+                "#EFF6FF", "#BFDBFE", "#1D4ED8");
+        }
+        else
+        {
+            await ModalDialogService.ShowErrorAsync("Lỗi cập nhật", err ?? "Không thể cập nhật trạng thái máy quan trọng.");
+        }
+    }
+
     private void BtnClose_Click(object? sender, RoutedEventArgs e)
         => ModalDialogService.CloseCustomModal();
 
     private void BtnOpenMetrics_Click(object? sender, RoutedEventArgs e)
         => ModalDialogService.ShowCustomModal(new MachineMetricsDialog(_viewModel, _machine));
+
+    private async void BtnRequestScreenshot_Click(object? sender, RoutedEventArgs e)
+    {
+        if (!_machine.IsOnline)
+        {
+            await ModalDialogService.ShowWarningAsync("Máy Trạm Offline", $"Máy {_machine.MachineName} hiện đang offline, không thể yêu cầu chụp màn hình.");
+            return;
+        }
+
+        bool confirmed = await ModalDialogService.ShowConfirmAsync(
+            "Yêu Cầu Chụp Màn Hình (Có Xin Phép)",
+            $"Gửi yêu cầu chụp màn hình tới máy '{_machine.MachineName}' ({_machine.UserName})?\nNhân viên sẽ thấy hộp thoại xác nhận và chỉ chụp khi bấm Đồng ý.",
+            "Gửi yêu cầu", "Hủy");
+
+        if (!confirmed) return;
+
+        ShowBanner(
+            $"⏳ Đang chờ nhân viên trên {_machine.MachineName} xác nhận đồng ý chụp màn hình...",
+            "#EFF6FF", "#BFDBFE", "#1D4ED8");
+
+        await _viewModel.RequestRemoteScreenshotAsync(_machine.MachineName, "Kiểm tra lỗi hiển thị trên màn hình máy trạm");
+    }
 
     private Task ConfirmAndSendAsync(string commandName, string confirmTitle, string confirmDetail, string actionBtn = "Thực thi")
         => ExecuteWithConfirmationAsync(commandName, confirmTitle, confirmDetail, actionBtn);

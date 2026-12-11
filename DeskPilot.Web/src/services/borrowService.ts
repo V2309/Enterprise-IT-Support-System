@@ -1,5 +1,11 @@
 import { apiClient } from "./apiClient";
-import { Device, DeviceBorrowRecord, BorrowRequest } from "@/types/device";
+import {
+  Device,
+  DeviceBorrowRecord,
+  BorrowRequest,
+  PublicDeviceDetail,
+  PublicReportIssueRequest,
+} from "@/types/device";
 
 export const borrowService = {
   /**
@@ -21,7 +27,7 @@ export const borrowService = {
   },
 
   /**
-   * Lấy danh sách thiết bị nhân viên đang hoặc đã mượn
+   * Lấy danh sách phiếu mượn của nhân viên
    */
   async getMyBorrows(user: string, machineId?: string): Promise<DeviceBorrowRecord[]> {
     const params = new URLSearchParams();
@@ -37,10 +43,31 @@ export const borrowService = {
   },
 
   /**
-   * Gửi yêu cầu đăng ký mượn thiết bị mới
+   * Gửi yêu cầu đăng ký mượn thiết bị mới (trạng thái Pending chờ IT duyệt)
    */
   async submitBorrowRequest(payload: BorrowRequest): Promise<DeviceBorrowRecord> {
     const res = await apiClient.post<DeviceBorrowRecord>("/api/device-borrows", payload);
+    return res.data;
+  },
+
+  /**
+   * Tra cứu công khai thông tin thiết bị + lịch sử mượn/bảo trì qua mã QR
+   */
+  async getPublicDeviceByCode(code: string): Promise<PublicDeviceDetail> {
+    const res = await apiClient.get<PublicDeviceDetail>(
+      `/api/devices/public/${encodeURIComponent(code.trim())}`
+    );
+    return res.data;
+  },
+
+  /**
+   * Gửi báo hỏng nhanh sau khi quét QR thiết bị (tạo Ticket real-time gửi IT Admin)
+   */
+  async reportDeviceIssue(code: string, payload: PublicReportIssueRequest): Promise<{ id: number }> {
+    const res = await apiClient.post<{ id: number }>(
+      `/api/devices/public/${encodeURIComponent(code.trim())}/report-issue`,
+      payload
+    );
     return res.data;
   },
 };

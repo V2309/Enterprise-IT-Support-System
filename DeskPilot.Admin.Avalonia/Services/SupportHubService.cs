@@ -17,6 +17,7 @@ public sealed class SupportHubService : IAsyncDisposable
 {
     private readonly string _serverUrl;
     private readonly string _apiKey;
+    private string? _accessToken;
     private readonly SemaphoreSlim _connectLock = new(1, 1);
     private HubConnection? _hubConnection;
     private int _retryLoopRunning;
@@ -27,15 +28,44 @@ public sealed class SupportHubService : IAsyncDisposable
         _apiKey = apiKey;
     }
 
+    public async Task RestartWithTokenAsync(string? accessToken)
+    {
+        _accessToken = string.IsNullOrWhiteSpace(accessToken) ? null : accessToken.Trim();
+        if (_hubConnection != null)
+        {
+            try { await _hubConnection.DisposeAsync(); } catch { }
+            _hubConnection = null;
+        }
+        if (!string.IsNullOrEmpty(_accessToken))
+        {
+            await StartAsync();
+        }
+    }
+
+    public async Task StopAsync()
+    {
+        _accessToken = null;
+        if (_hubConnection != null)
+        {
+            try { await _hubConnection.DisposeAsync(); } catch { }
+            _hubConnection = null;
+        }
+    }
+
     public bool IsConnected => _hubConnection is { State: HubConnectionState.Connected };
 
     public event Action<MachineStatusDto>? MachineStatusReceived;
     public event Action<TicketDto>? NewTicketReceived;
     public event Action<int>? TicketResolvedReceived;
+    public event Action? AllTicketsMarkedReadReceived;
     public event Action<string>? MachineWentOfflineReceived;
     public event Action<string, string, bool, string>? CommandFeedbackReceived;
     public event Action<ActionLogDto>? NewActionLogReceived;
     public event Action<ChatMessageDto>? ChatMessageReceived;
+    public event Action<TicketDto>? TicketRatingReceived;
+    public event Action<TicketDto>? TicketUpdatedReceived;
+    public event Action<AlertEventDto>? AlertEventReceived;
+    public event Action<RemoteScreenshotResponseDto>? ScreenshotResultReceived;
     public event Func<Task>? ConnectedOrReconnected;
 
     public Task StartAsync()
@@ -45,7 +75,14 @@ public sealed class SupportHubService : IAsyncDisposable
         _hubConnection = new HubConnectionBuilder()
             .WithUrl(_serverUrl, options =>
             {
-                options.Headers[HubHeaders.ApiKey] = _apiKey;
+                if (!string.IsNullOrEmpty(_accessToken))
+                {
+                    options.AccessTokenProvider = () => Task.FromResult<string?>(_accessToken);
+                }
+                else if (!string.IsNullOrEmpty(_apiKey))
+                {
+                    options.Headers[HubHeaders.ApiKey] = _apiKey;
+                }
                 options.Headers[HubHeaders.OperatorName] = Environment.UserName;
             })
             .WithAutomaticReconnect(new[]
@@ -90,12 +127,17 @@ public sealed class SupportHubService : IAsyncDisposable
         hub.On<MachineStatusDto>("ReceiveMachineStatus", status => MachineStatusReceived?.Invoke(status));
         hub.On<TicketDto>("ReceiveNewTicket", ticket => NewTicketReceived?.Invoke(ticket));
         hub.On<int>("TicketResolved", id => TicketResolvedReceived?.Invoke(id));
+        hub.On("AllTicketsMarkedRead", () => AllTicketsMarkedReadReceived?.Invoke());
         hub.On<string>("MachineWentOffline", machineName => MachineWentOfflineReceived?.Invoke(machineName));
         hub.On<string, string, bool, string>("ReceiveCommandFeedback",
             (machineName, commandName, isSuccess, message) =>
                 CommandFeedbackReceived?.Invoke(machineName, commandName, isSuccess, message));
         hub.On<ActionLogDto>("ReceiveNewActionLog", log => NewActionLogReceived?.Invoke(log));
         hub.On<ChatMessageDto>("ReceiveChatMessage", msg => ChatMessageReceived?.Invoke(msg));
+        hub.On<TicketDto>("ReceiveTicketRating", ticket => TicketRatingReceived?.Invoke(ticket));
+        hub.On<TicketDto>("ReceiveTicketUpdated", ticket => TicketUpdatedReceived?.Invoke(ticket));
+        hub.On<AlertEventDto>("ReceiveAlertEvent", ev => AlertEventReceived?.Invoke(ev));
+        hub.On<RemoteScreenshotResponseDto>("ReceiveScreenshotResult", res => ScreenshotResultReceived?.Invoke(res));
     }
 
     public async Task ConnectWithRetryAsync()
@@ -170,6 +212,9 @@ public sealed class SupportHubService : IAsyncDisposable
 
     public Task ReplyChatMessageAsync(string machineName, string message, string? imageUrl)
         => InvokeAsync("ReplyChatMessage", machineName, message, imageUrl);
+
+    public Task<RemoteScreenshotRequestDto> RequestRemoteScreenshotAsync(string targetMachine, string? reason = null)
+        => InvokeAsync<RemoteScreenshotRequestDto>("RequestRemoteScreenshot", targetMachine, reason);
 
     private Task<T> InvokeAsync<T>(string methodName, params object?[] args)
     {

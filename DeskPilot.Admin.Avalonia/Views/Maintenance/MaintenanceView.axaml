@@ -22,6 +22,8 @@
 
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Spacing="8">
                 <Button Classes="btnGhost" Content="↻ Làm mới" Click="BtnRefresh_Click"/>
+                <Button Classes="btnTinted" Content="Quét nhắc lịch" Click="BtnRunReminders_Click"
+                        ToolTip.Tip="Quét lịch bảo trì sắp đến hạn/quá hạn (7 ngày) và bảo hành sắp hết hạn (30 ngày)"/>
                 <Button Classes="btnPrimary" Content="+ Lên kế hoạch" Click="BtnAddMaintenance_Click"/>
             </StackPanel>
         </DockPanel>

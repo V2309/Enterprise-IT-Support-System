@@ -14,13 +14,14 @@ namespace DeskPilot.Server.Services
             _db = db;
         }
 
-        public async Task<ActionLogDto> CreateAsync(string targetMachine, string commandName, string executedBy = "IT Admin", CancellationToken ct = default)
+        public async Task<ActionLogDto> CreateAsync(string targetMachine, string commandName, string executedBy = "IT Admin", Guid? executedByUserId = null, CancellationToken ct = default)
         {
             var log = new ActionLog
             {
                 TargetMachine = targetMachine,
                 CommandName = commandName,
                 ExecutedBy = executedBy,
+                ExecutedByUserId = executedByUserId,
                 ExecutedAt = DateTime.UtcNow
             };
 
@@ -47,6 +48,7 @@ namespace DeskPilot.Server.Services
             TargetMachine = a.TargetMachine,
             CommandName = a.CommandName,
             ExecutedBy = a.ExecutedBy,
+            ExecutedByUserId = a.ExecutedByUserId,
             ExecutedAt = a.ExecutedAt
         };
     }

@@ -82,7 +82,7 @@ public partial class KnowledgeEditDialog : UserControl
                 Category = GetSelectedCategory(),
                 Tags = TxtTags.Text?.Trim() ?? string.Empty,
                 Content = content,
-                Author = Environment.UserName,
+                Author = _viewModel.IsAuthenticated ? _viewModel.CurrentUserDisplayName : Environment.UserName,
                 IsActive = ChkIsActive.IsChecked == true
             };
 

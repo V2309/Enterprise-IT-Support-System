@@ -1,7 +1,10 @@
+using System;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.Threading;
 using DeskPilot.Admin.Avalonia.Services;
 using DeskPilot.Admin.Avalonia.ViewModels;
 using DeskPilot.Admin.Avalonia.Views;
@@ -22,13 +25,24 @@ public partial class MainWindow : Window
     private MaintenanceView? _maintenanceView;
     private DeviceBorrowView? _deviceBorrowView;
     private KnowledgeBaseView? _knowledgeView;
+    private UsersRolesView? _usersRolesView;
+    private AlertsSlaView? _alertsSlaView;
 
     private TaskCompletionSource<bool>? _modalTcs;
+    private readonly DispatcherTimer _notifCloseTimer;
+    private bool _isSidebarCollapsed;
 
     public MainWindow()
     {
         InitializeComponent();
         DataContext = ViewModel;
+
+        _notifCloseTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(180) };
+        _notifCloseTimer.Tick += (_, _) =>
+        {
+            _notifCloseTimer.Stop();
+            NotificationPopup.IsOpen = false;
+        };
 
         // Đăng ký Modal Dialog Service toàn hệ thống
         ModalDialogService.Register(this);
@@ -43,15 +57,73 @@ public partial class MainWindow : Window
         _toolsView = new ToolsView { DataContext = ViewModel };
         _maintenanceView = new MaintenanceView { DataContext = ViewModel };
         _knowledgeView = new KnowledgeBaseView { DataContext = ViewModel };
+        _usersRolesView = new UsersRolesView { DataContext = ViewModel };
+        _alertsSlaView = new AlertsSlaView { DataContext = ViewModel };
 
         // Mặc định hiển thị tab Trò chuyện khi vô lần đầu tiên
         ViewModel.CurrentView = _chatView;
         ViewModel.CurrentTab = "Chat";
+        UpdateTopBarTitle("Chat");
 
         Loaded += async (s, e) =>
         {
             await ViewModel.StartListeningAsync();
         };
+    }
+
+    private void UpdateTopBarTitle(string tabKey)
+    {
+        TopBarTitle.Text = tabKey switch
+        {
+            "Dashboard"    => "Tổng quan hệ thống",
+            "Chat"         => "Trò chuyện trực tuyến",
+            "Tickets"      => "Danh sách Ticket",
+            "Logs"         => "Nhật ký thao tác",
+            "Devices"      => "Quản lý Thiết bị",
+            "DeviceBorrow" => "Mượn Trả Thiết Bị",
+            "Tools"        => "Quản lý Công cụ",
+            "Maintenance"  => "Lịch Bảo Trì",
+            "Knowledge"    => "Kho Kiến thức IT",
+            "Rbac"         => "Tài khoản & Vai trò",
+            "AlertsSla"    => "Cảnh báo chủ động & SLA",
+            _              => "DeskPilot"
+        };
+    }
+
+    private void BtnToggleSidebar_Click(object? sender, RoutedEventArgs e)
+    {
+        _isSidebarCollapsed = !_isSidebarCollapsed;
+        bool expanded = !_isSidebarCollapsed;
+
+        RootShellGrid.ColumnDefinitions[0].Width = new GridLength(expanded ? 252 : 76);
+        SidebarCollapseGlyph.Text = expanded ? "«" : "»";
+
+        BrandTextPanel.IsVisible = expanded;
+        NavGroupMain.IsVisible = expanded;
+        NavGroupManage.IsVisible = expanded;
+        NavDepartmentsSection.IsVisible = expanded;
+        SidebarBottomCard.IsVisible = expanded;
+
+        NavLabelOverview.IsVisible = expanded;
+        NavLabelChat.IsVisible = expanded;
+        NavLabelTickets.IsVisible = expanded;
+        NavLabelLogs.IsVisible = expanded;
+        NavLabelAlertsSla.IsVisible = expanded;
+        NavLabelDevices.IsVisible = expanded;
+        NavLabelBorrow.IsVisible = expanded;
+        NavLabelTools.IsVisible = expanded;
+        NavLabelMaintenance.IsVisible = expanded;
+        NavLabelKnowledge.IsVisible = expanded;
+        NavLabelRbac.IsVisible = expanded;
+        NavLabelSettings.IsVisible = expanded;
+
+        NavBadgeChat.IsVisible = expanded;
+        NavBadgeTickets.IsVisible = expanded;
+        NavBadgeBorrow.IsVisible = expanded;
+        NavBadgeKnowledge.IsVisible = expanded;
+        NavBadgeRbac.IsVisible = expanded;
+        if (!expanded) NavBadgeAlertsSla.IsVisible = false;
+        else NavBadgeAlertsSla.IsVisible = ViewModel.HasSlaBreached;
     }
 
     // Điều hướng sang Tab Trò chuyện
@@ -60,6 +132,7 @@ public partial class MainWindow : Window
         _chatView ??= new ChatView { DataContext = ViewModel };
         ViewModel.CurrentTab = "Chat";
         ViewModel.CurrentView = _chatView;
+        UpdateTopBarTitle("Chat");
     }
 
     // Điều hướng sang Tab Tổng quan (Dàn máy + Live Feed)
@@ -68,6 +141,7 @@ public partial class MainWindow : Window
         _dashboardView ??= new DashboardView { DataContext = ViewModel };
         ViewModel.CurrentTab = "Dashboard";
         ViewModel.CurrentView = _dashboardView;
+        UpdateTopBarTitle("Dashboard");
     }
 
     // Điều hướng sang Tab Danh sách Ticket
@@ -76,6 +150,7 @@ public partial class MainWindow : Window
         _ticketsView ??= new TicketsView { DataContext = ViewModel };
         ViewModel.CurrentTab = "Tickets";
         ViewModel.CurrentView = _ticketsView;
+        UpdateTopBarTitle("Tickets");
     }
 
     // Điều hướng sang Tab Quản lý Runbook / Action Logs
@@ -84,6 +159,7 @@ public partial class MainWindow : Window
         _actionLogsView ??= new ActionLogsView { DataContext = ViewModel };
         ViewModel.CurrentTab = "Logs";
         ViewModel.CurrentView = _actionLogsView;
+        UpdateTopBarTitle("Logs");
     }
 
     // Điều hướng sang Tab Quản lý Thiết bị
@@ -92,6 +168,7 @@ public partial class MainWindow : Window
         _devicesView ??= new DevicesView { DataContext = ViewModel };
         ViewModel.CurrentTab = "Devices";
         ViewModel.CurrentView = _devicesView;
+        UpdateTopBarTitle("Devices");
     }
 
     // Điều hướng sang Tab Mượn Trả Thiết Bị
@@ -100,6 +177,7 @@ public partial class MainWindow : Window
         _deviceBorrowView ??= new DeviceBorrowView { DataContext = ViewModel };
         ViewModel.CurrentTab = "DeviceBorrow";
         ViewModel.CurrentView = _deviceBorrowView;
+        UpdateTopBarTitle("DeviceBorrow");
     }
 
     // Điều hướng sang Tab Quản lý Công cụ
@@ -108,6 +186,7 @@ public partial class MainWindow : Window
         _toolsView ??= new ToolsView { DataContext = ViewModel };
         ViewModel.CurrentTab = "Tools";
         ViewModel.CurrentView = _toolsView;
+        UpdateTopBarTitle("Tools");
     }
 
     // Điều hướng sang Tab Kế hoạch Bảo trì
@@ -116,6 +195,7 @@ public partial class MainWindow : Window
         _maintenanceView ??= new MaintenanceView { DataContext = ViewModel };
         ViewModel.CurrentTab = "Maintenance";
         ViewModel.CurrentView = _maintenanceView;
+        UpdateTopBarTitle("Maintenance");
     }
 
     // Điều hướng sang Tab Kho Kiến thức IT (Hybrid RAG)
@@ -124,17 +204,82 @@ public partial class MainWindow : Window
         _knowledgeView ??= new KnowledgeBaseView { DataContext = ViewModel };
         ViewModel.CurrentTab = "Knowledge";
         ViewModel.CurrentView = _knowledgeView;
+        UpdateTopBarTitle("Knowledge");
+    }
+
+    // Điều hướng sang Tab Tài khoản & Vai trò (RBAC)
+    public void NavigateToRbac()
+    {
+        if (!ViewModel.CanAccessRbacTab) return;
+        _usersRolesView ??= new UsersRolesView { DataContext = ViewModel };
+        ViewModel.CurrentTab = "Rbac";
+        ViewModel.CurrentView = _usersRolesView;
+        UpdateTopBarTitle("Rbac");
+    }
+
+    // Điều hướng sang Tab Cảnh báo chủ động & SLA
+    public void NavigateToAlertsSla()
+    {
+        _alertsSlaView ??= new AlertsSlaView { DataContext = ViewModel };
+        ViewModel.CurrentTab = "AlertsSla";
+        ViewModel.CurrentView = _alertsSlaView;
+        UpdateTopBarTitle("AlertsSla");
     }
 
     private void NavChat_Click(object? sender, RoutedEventArgs e) => NavigateToChat();
     private void NavOverview_Click(object? sender, RoutedEventArgs e) => NavigateToOverview();
     private void NavTickets_Click(object? sender, RoutedEventArgs e) => NavigateToTickets();
     private void NavLogs_Click(object? sender, RoutedEventArgs e) => NavigateToLogs();
+    private void NavAlertsSla_Click(object? sender, RoutedEventArgs e) => NavigateToAlertsSla();
     private void NavDevices_Click(object? sender, RoutedEventArgs e) => NavigateToDevices();
     private void NavDeviceBorrow_Click(object? sender, RoutedEventArgs e) => NavigateToDeviceBorrow();
     private void NavTools_Click(object? sender, RoutedEventArgs e) => NavigateToTools();
     private void NavMaintenance_Click(object? sender, RoutedEventArgs e) => NavigateToMaintenance();
     private void NavKnowledge_Click(object? sender, RoutedEventArgs e) => NavigateToKnowledge();
+    private void NavRbac_Click(object? sender, RoutedEventArgs e) => NavigateToRbac();
+
+    private async void BtnLoginSubmit_Click(object? sender, RoutedEventArgs e) => await PerformLoginAsync();
+
+    private async void LoginInput_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            await PerformLoginAsync();
+        }
+    }
+
+    private async Task PerformLoginAsync()
+    {
+        LoginErrorText.IsVisible = false;
+        BtnLoginSubmit.IsEnabled = false;
+        BtnLoginSubmit.Content = "Đang đăng nhập...";
+        try
+        {
+            var (ok, err) = await ViewModel.LoginAsync(LoginUsernameBox.Text ?? "", LoginPasswordBox.Text ?? "");
+            if (ok)
+            {
+                LoginPasswordBox.Text = string.Empty;
+                NavigateToOverview();
+            }
+            else
+            {
+                LoginErrorText.Text = err ?? "Đăng nhập thất bại.";
+                LoginErrorText.IsVisible = true;
+            }
+        }
+        finally
+        {
+            BtnLoginSubmit.IsEnabled = true;
+            BtnLoginSubmit.Content = "Đăng nhập";
+        }
+    }
+
+    private async void BtnLogout_Click(object? sender, RoutedEventArgs e)
+    {
+        var ok = await ModalDialogService.ShowConfirmAsync("Đăng xuất", "Bạn có chắc chắn muốn đăng xuất khỏi DeskPilot Admin?");
+        if (!ok) return;
+        await ViewModel.LogoutAsync();
+    }
 
     private async void NavSettings_Click(object? sender, RoutedEventArgs e)
     {
@@ -270,5 +415,31 @@ public partial class MainWindow : Window
     private void BtnToggleAiCopilot_Click(object? sender, RoutedEventArgs e)
     {
         ViewModel.AiCopilot.Toggle();
+    }
+
+    private void NotificationBell_PointerEntered(object? sender, PointerEventArgs e)
+    {
+        _notifCloseTimer.Stop();
+        NotificationPopup.IsOpen = true;
+    }
+
+    private void NotificationBell_PointerExited(object? sender, PointerEventArgs e)
+    {
+        _notifCloseTimer.Start();
+    }
+
+    private void NotificationPopup_PointerEntered(object? sender, PointerEventArgs e)
+    {
+        _notifCloseTimer.Stop();
+    }
+
+    private void NotificationPopup_PointerExited(object? sender, PointerEventArgs e)
+    {
+        _notifCloseTimer.Start();
+    }
+
+    private void BtnMarkAllNotificationsRead_Click(object? sender, RoutedEventArgs e)
+    {
+        ViewModel.MarkAllNotificationsAsRead();
     }
 }

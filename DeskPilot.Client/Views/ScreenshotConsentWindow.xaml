@@ -1,0 +1,87 @@
+<Window x:Class="DeskPilot.Client.Views.ScreenshotConsentWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        Title="Yêu cầu chụp màn hình từ IT — DeskPilot"
+        Width="456" SizeToContent="Height"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        FontFamily="Segoe UI Variable Text, Segoe UI"
+        Topmost="True"
+        ShowInTaskbar="True"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="NoResize">
+
+    <Border Background="{StaticResource CardBg}"
+            CornerRadius="16"
+            BorderBrush="{StaticResource Blue200}"
+            BorderThickness="1.5"
+            Margin="14"
+            MouseLeftButtonDown="Window_MouseLeftButtonDown">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="26" ShadowDepth="6" Opacity="0.20" Color="#0f172a" Direction="270"/>
+        </Border.Effect>
+
+        <StackPanel Margin="22,20,22,20">
+            <!-- Header -->
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Border Width="42" Height="42" CornerRadius="12"
+                        Background="{StaticResource Blue50}" BorderBrush="{StaticResource Blue200}" BorderThickness="1"
+                        Margin="0,0,12,0">
+                    <ui:SymbolIcon Symbol="Camera24" FontSize="21" Foreground="{StaticResource Blue600}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="IT yêu cầu xem ảnh chụp màn hình"
+                               FontWeight="Bold" FontSize="15.5" Foreground="{StaticResource TextPrimary}"/>
+                    <TextBlock x:Name="TxtRequester" Text="Yêu cầu bởi: IT Admin"
+                               FontSize="12" Foreground="{StaticResource Blue600}" FontWeight="SemiBold" Margin="0,2,0,0"/>
+                </StackPanel>
+            </StackPanel>
+
+            <!-- Reason Box -->
+            <Border Background="{StaticResource SurfaceBg}" BorderBrush="{StaticResource BorderSubtle}"
+                    BorderThickness="1" CornerRadius="10" Padding="12,10" Margin="0,14,0,0">
+                <StackPanel>
+                    <TextBlock Text="Lý do yêu cầu:" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextTertiary}"/>
+                    <TextBlock x:Name="TxtReason" Text="Hỗ trợ kiểm tra lỗi hiển thị trên màn hình."
+                               FontSize="12.5" Foreground="{StaticResource TextPrimary}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Privacy Notice -->
+            <Border Background="{StaticResource Amber50}" BorderBrush="{StaticResource Amber200}"
+                    BorderThickness="1" CornerRadius="10" Padding="11,8" Margin="0,12,0,0">
+                <StackPanel Orientation="Horizontal">
+                    <ui:SymbolIcon Symbol="ShieldCheckmark24" FontSize="16" Foreground="{StaticResource Amber600}"
+                                   VerticalAlignment="Top" Margin="0,1,8,0"/>
+                    <TextBlock Text="Quyền riêng tư: DeskPilot chỉ chụp duy nhất 1 ảnh màn hình hiện tại sau khi bạn bấm Đồng ý (không quay video, không tự chụp ngầm). Hãy ẩn thông tin nhạy cảm trước khi đồng ý."
+                               FontSize="11.5" Foreground="#92400e" TextWrapping="Wrap" Width="360"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Countdown + Actions -->
+            <DockPanel Margin="0,16,0,0" LastChildFill="False">
+                <TextBlock x:Name="TxtCountdown" DockPanel.Dock="Left"
+                           Text="Tự từ chối sau 60s"
+                           FontSize="11.5" Foreground="{StaticResource TextMuted}"
+                           VerticalAlignment="Center"/>
+
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button Content="Từ chối"
+                            Padding="16,8" FontSize="12" FontWeight="SemiBold" Cursor="Hand"
+                            Background="{StaticResource Red50}" Foreground="{StaticResource Red600}"
+                            BorderBrush="{StaticResource Red200}" BorderThickness="1"
+                            Margin="0,0,10,0"
+                            Click="BtnDeny_Click"/>
+
+                    <Button Content="Đồng ý &amp; Gửi ảnh"
+                            Padding="18,8" FontSize="12" FontWeight="SemiBold" Cursor="Hand"
+                            Background="{StaticResource Blue600}" Foreground="White" BorderThickness="0"
+                            Click="BtnApprove_Click"/>
+                </StackPanel>
+            </DockPanel>
+        </StackPanel>
+    </Border>
+</Window>

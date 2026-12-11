@@ -1,11 +1,14 @@
+using DeskPilot.Server.Security;
 using DeskPilot.Server.Services;
 using DeskPilot.Shared;
+using DeskPilot.Shared.Security;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DeskPilot.Server.Controllers
 {
     [ApiController]
     [Route("api/action-logs")]
+    [RequirePermission(Permissions.DashboardView)]
     public class ActionLogsController : ControllerBase
     {
         private readonly IActionLogService _actionLogService;

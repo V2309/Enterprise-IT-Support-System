@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using DeskPilot.Server.Hubs;
+using DeskPilot.Server.Models.Enums;
 using DeskPilot.Server.Services;
 using DeskPilot.Server.Services.Agent;
 using DeskPilot.Shared;
@@ -18,7 +19,7 @@ public class AdminActionDispatcherTests
     {
         public int CreateCount { get; private set; }
 
-        public Task<ActionLogDto> CreateAsync(string targetMachine, string commandName, string executedBy = "IT Admin", CancellationToken ct = default)
+        public Task<ActionLogDto> CreateAsync(string targetMachine, string commandName, string executedBy = "IT Admin", Guid? executedByUserId = null, CancellationToken ct = default)
         {
             CreateCount++;
             return Task.FromResult(new ActionLogDto
@@ -26,7 +27,8 @@ public class AdminActionDispatcherTests
                 Id = CreateCount,
                 TargetMachine = targetMachine,
                 CommandName = commandName,
-                ExecutedBy = executedBy
+                ExecutedBy = executedBy,
+                ExecutedByUserId = executedByUserId
             });
         }
 
@@ -41,10 +43,36 @@ public class AdminActionDispatcherTests
         public Task<TicketDto> CreateAsync(string machineName, string userName, string description, CancellationToken ct = default)
             => Task.FromResult(new TicketDto());
 
+        public Task<TicketDto> CreateAsync(
+            string machineName,
+            string userName,
+            string description,
+            TicketPriority? priorityOverride,
+            TicketCategory? categoryOverride,
+            string? triageSourceOverride = null,
+            bool autoAssign = true,
+            CancellationToken ct = default)
+            => Task.FromResult(new TicketDto());
+
+        public Task<TicketDto?> UpdateTriageAsync(int ticketId, UpdateTicketTriageRequest request, CancellationToken ct = default)
+            => Task.FromResult<TicketDto?>(new TicketDto { Id = ticketId });
+
+        public Task<List<TicketDto>> RecordFirstResponseByMachineAsync(string machineName, CancellationToken ct = default)
+            => Task.FromResult(new List<TicketDto>());
+
         public Task<List<TicketDto>> GetActiveAsync(CancellationToken ct = default)
             => Task.FromResult(new List<TicketDto>());
 
-        public Task<ActionLogDto?> ResolveAsync(int ticketId, string resolvedBy = "IT Admin", CancellationToken ct = default)
+        public Task<TicketDto?> GetByIdAsync(int ticketId, CancellationToken ct = default)
+            => Task.FromResult<TicketDto?>(new TicketDto { Id = ticketId, MachineName = "PC-01", Description = $"Ticket #{ticketId}" });
+
+        public Task<TicketDto?> RateTicketAsync(int ticketId, string machineName, int rating, string? comment = null, string? target = "IT", CancellationToken ct = default)
+            => Task.FromResult<TicketDto?>(new TicketDto { Id = ticketId, MachineName = machineName, SatisfactionRating = rating, SatisfactionComment = comment, SatisfactionTarget = target });
+
+        public Task<CsatSummaryDto> GetCsatSummaryAsync(int days = 30, CancellationToken ct = default)
+            => Task.FromResult(new CsatSummaryDto { PeriodDays = days });
+
+        public Task<ActionLogDto?> ResolveAsync(int ticketId, string resolvedBy = "IT Admin", Guid? resolvedByUserId = null, CancellationToken ct = default)
         {
             ResolveCount++;
             return Task.FromResult<ActionLogDto?>(new ActionLogDto
@@ -52,9 +80,19 @@ public class AdminActionDispatcherTests
                 Id = ticketId,
                 TargetMachine = "PC-01",
                 CommandName = $"ResolveTicket #{ticketId}",
-                ExecutedBy = resolvedBy
+                ExecutedBy = resolvedBy,
+                ExecutedByUserId = resolvedByUserId
             });
         }
+
+        public Task<TicketDto?> AssignAsync(int ticketId, Guid? assignedToUserId, CancellationToken ct = default)
+            => Task.FromResult<TicketDto?>(new TicketDto { Id = ticketId, AssignedToUserId = assignedToUserId });
+
+        public Task<bool> MarkAsReadAsync(int ticketId, CancellationToken ct = default)
+            => Task.FromResult(true);
+
+        public Task<int> MarkAllAsReadAsync(CancellationToken ct = default)
+            => Task.FromResult(0);
     }
 
     private sealed class StubMaintenanceService : IMaintenanceService

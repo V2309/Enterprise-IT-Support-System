@@ -7,6 +7,12 @@
             <!-- Header -->
             <DockPanel LastChildFill="True">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+                    <Button x:Name="BtnToggleCritical" Classes="btnGhost" Content="☆ Máy thường" Padding="10,6" FontSize="12"
+                            Click="BtnToggleCritical_Click"
+                            ToolTip.Tip="Đánh dấu máy chủ / máy quan trọng để bắn cảnh báo Email ngay khi Offline"/>
+                    <Button Classes="btnPrimary" Content="📷 Xem màn hình" Padding="12,6" FontSize="12"
+                            Click="BtnRequestScreenshot_Click"
+                            ToolTip.Tip="Gửi yêu cầu chụp màn hình có xin phép nhân viên"/>
                     <Button Classes="btnTinted" Content="Biểu đồ hiệu năng" Padding="12,6" FontSize="12"
                             Click="BtnOpenMetrics_Click"/>
                     <Button Classes="btnGhost" Content="✕ Đóng" Padding="12,6" FontSize="12"

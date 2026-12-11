@@ -377,7 +377,8 @@ namespace DeskPilot.Server.Services.Agent
                     {
                         return new JsonObject { ["hits"] = new JsonArray() };
                     }
-                    var hits = await _knowledgeBase.SearchAsync(q, topK: 4, minScore: 0.18, ct);
+                    var rawHits = await _knowledgeBase.SearchAsync(q, topK: 4, minScore: 0.20, ct);
+                    var hits = RagRelevance.FilterAndPruneHits(rawHits, maxCitations: 3, allowSingleDominantPruning: false);
                     return new JsonObject { ["hits"] = JsonSerializer.SerializeToNode(hits) };
                 }
 

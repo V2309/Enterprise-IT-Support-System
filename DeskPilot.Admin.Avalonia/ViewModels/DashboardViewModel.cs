@@ -25,6 +25,7 @@ namespace DeskPilot.Admin.Avalonia.ViewModels
         public string TagForeground { get; set; } = "#2563eb";
         public string DotColor { get; set; } = "#2563eb";
         public string IconSymbol { get; set; } = "Info20";
+        public int? TicketId { get; set; }
     }
 
     public class MetricPoint
@@ -103,6 +104,8 @@ namespace DeskPilot.Admin.Avalonia.ViewModels
                     OnPropertyChanged(nameof(IsMaintenanceActive));
                     OnPropertyChanged(nameof(IsDeviceBorrowActive));
                     OnPropertyChanged(nameof(IsKnowledgeActive));
+                    OnPropertyChanged(nameof(IsRbacActive));
+                    OnPropertyChanged(nameof(IsAlertsSlaActive));
                 }
             }
         }
@@ -183,10 +186,16 @@ namespace DeskPilot.Admin.Avalonia.ViewModels
             ToolsPager = new PagedListState<ToolDto, ToolRow>(Tools, (x, cb) => new ToolRow(x, cb), pageSize: 10);
             MaintenancePager = new PagedListState<MaintenanceScheduleDto, MaintenanceRow>(MaintenanceSchedules, (x, cb) => new MaintenanceRow(x, cb), pageSize: 10);
             DeviceBorrowsPager = new PagedListState<DeviceBorrowRecordDto, BorrowRow>(DeviceBorrows, (x, cb) => new BorrowRow(x, cb), pageSize: 10);
-            TicketsPager = new PagedListState<TicketDto, TicketRow>(Tickets, (x, cb) => new TicketRow(x, cb), pageSize: 10, bulkActionLabel: "Hoàn tất đã chọn");
+            TicketsPager = new PagedListState<TicketDto, TicketRow>(FilteredTickets, (x, cb) => new TicketRow(x, cb), pageSize: 10, bulkActionLabel: "Hoàn tất đã chọn");
             ActionLogsPager = new PagedListState<ActionLogDto, ActionLogRow>(ActionLogs, (x, cb) => new ActionLogRow(x, cb), pageSize: 10, showBulkAction: false);
 
             RegisterHubSubscriptions();
+
+            Tickets.CollectionChanged += (_, _) =>
+            {
+                ApplyTicketFilters();
+                NotifySlaMetricsChanged();
+            };
 
             BindTop5(FilteredMachines, OverviewMachines);
             BindTop5(Tickets, OverviewTickets);
@@ -291,7 +300,7 @@ namespace DeskPilot.Admin.Avalonia.ViewModels
         }
 
         // ================= SIGNALR REAL-TIME LISTENERS =================
-        public Task StartListeningAsync() => _hubService.StartAsync();
+        public Task StartListeningAsync() => IsAuthenticated ? _hubService.StartAsync() : Task.CompletedTask;
 
         private void RegisterHubSubscriptions()
         {
@@ -313,9 +322,42 @@ namespace DeskPilot.Admin.Avalonia.ViewModels
             {
                 Dispatcher.UIThread.Invoke(() =>
                 {
-                    Tickets.Insert(0, ticket);
-                    AddIncident(ticket.MachineName, ticket.UserName, ticket.Description, "Sự cố", "#ef4444", "#fdf2f8", "#db2777");
-                    NotificationHelper.Show($"[TICKET MỚI] Từ {ticket.MachineName} ({ticket.UserName})", ticket.Description);
+                    if (!Tickets.Any(t => t.Id == ticket.Id))
+                    {
+                        Tickets.Insert(0, ticket);
+                    }
+                    AddIncident(ticket.MachineName, ticket.UserName, $"[{ticket.PriorityDisplay}/{ticket.CategoryDisplay}] {ticket.Description}", "Sự cố", "#ef4444", "#fdf2f8", "#db2777", ticket.Id);
+                    NotificationHelper.Show($"[TICKET {ticket.PriorityDisplay.ToUpperInvariant()}] {ticket.MachineName} ({ticket.UserName})", ticket.Description);
+                });
+            };
+
+            _hubService.TicketUpdatedReceived += updatedTicket =>
+            {
+                ApplyUpdatedTicket(updatedTicket);
+            };
+
+            _hubService.AlertEventReceived += alertEv =>
+            {
+                Dispatcher.UIThread.Invoke(() =>
+                {
+                    AlertEvents.Insert(0, alertEv);
+                    if (AlertEvents.Count > 150) AlertEvents.RemoveAt(AlertEvents.Count - 1);
+
+                    var isCrit = string.Equals(alertEv.Severity, TicketPriorityLevels.Critical, StringComparison.OrdinalIgnoreCase);
+                    AddIncident(
+                        alertEv.MachineName,
+                        alertEv.RuleName,
+                        alertEv.Title,
+                        isCrit ? "Khẩn cấp" : "Cảnh báo",
+                        isCrit ? "#dc2626" : "#d97706",
+                        isCrit ? "#fee2e2" : "#fffbeb",
+                        isCrit ? "#b91c1c" : "#b45309",
+                        alertEv.RelatedTicketId);
+
+                    if (isCrit || alertEv.EventType == NotificationEventTypes.SlaBreach || alertEv.EventType == NotificationEventTypes.MachineOffline)
+                    {
+                        NotificationHelper.Show($"[{alertEv.SeverityDisplay.ToUpperInvariant()}] {alertEv.Title}", alertEv.ActionTaken ?? alertEv.Message);
+                    }
                 });
             };
 
@@ -328,6 +370,21 @@ namespace DeskPilot.Admin.Avalonia.ViewModels
                     {
                         AddIncident(itemToRemove.MachineName, itemToRemove.UserName, $"Đã xử lý xong: {itemToRemove.Description}", "Hoàn tất", "#10b981", "#dcfce7", "#16a34a");
                         Tickets.Remove(itemToRemove);
+                    }
+                });
+            };
+
+            _hubService.AllTicketsMarkedReadReceived += () =>
+            {
+                Dispatcher.UIThread.Invoke(() =>
+                {
+                    Notifications.Clear();
+                    OnPropertyChanged(nameof(HasNotifications));
+                    OnPropertyChanged(nameof(HasNoNotifications));
+
+                    foreach (var ticket in Tickets)
+                    {
+                        ticket.IsRead = true;
                     }
                 });
             };
@@ -392,6 +449,76 @@ namespace DeskPilot.Admin.Avalonia.ViewModels
             _hubService.ChatMessageReceived += chatMsg =>
             {
                 Dispatcher.UIThread.Invoke(() => HandleIncomingChatMessage(chatMsg));
+            };
+
+            _hubService.TicketRatingReceived += ratedTicket =>
+            {
+                Dispatcher.UIThread.Invoke(() =>
+                {
+                    var stars = ratedTicket.SatisfactionRating ?? 0;
+                    var target = ratedTicket.SatisfactionTargetDisplay;
+                    var note = string.IsNullOrWhiteSpace(ratedTicket.SatisfactionComment)
+                        ? $"Ticket #{ratedTicket.Id}: {stars}/5 sao ({target})"
+                        : $"Ticket #{ratedTicket.Id}: {stars}/5 sao ({target}) — \"{ratedTicket.SatisfactionComment}\"";
+
+                    var isGood = stars >= 4;
+                    AddIncident(
+                        ratedTicket.MachineName,
+                        ratedTicket.UserName,
+                        note,
+                        $"CSAT {stars}★",
+                        isGood ? "#f59e0b" : "#ef4444",
+                        isGood ? "#fffbeb" : "#fef2f2",
+                        isGood ? "#b45309" : "#dc2626");
+
+                    NotificationHelper.Show(
+                        $"[CSAT {stars}★] {ratedTicket.MachineName} ({ratedTicket.UserName})",
+                        note);
+                });
+
+                _ = LoadCsatSummaryAsync();
+            };
+
+            _hubService.ScreenshotResultReceived += screenshotRes =>
+            {
+                Dispatcher.UIThread.Invoke(() =>
+                {
+                    RaiseScreenshotResult(screenshotRes);
+
+                    if (screenshotRes.Approved && !string.IsNullOrWhiteSpace(screenshotRes.ImageUrl))
+                    {
+                        AddIncident(
+                            screenshotRes.MachineName,
+                            screenshotRes.UserName,
+                            "Nhân viên đã đồng ý & gửi ảnh chụp màn hình",
+                            "Màn hình",
+                            "#10b981",
+                            "#dcfce7",
+                            "#16a34a");
+
+                        ModalDialogService.ShowCustomModal(
+                            new DeskPilot.Admin.Avalonia.Views.Dashboard.Dialogs.RemoteScreenshotViewerDialog(this, screenshotRes));
+                    }
+                    else
+                    {
+                        var reason = string.IsNullOrWhiteSpace(screenshotRes.Message)
+                            ? "Nhân viên đã từ chối yêu cầu chụp màn hình."
+                            : screenshotRes.Message;
+
+                        AddIncident(
+                            screenshotRes.MachineName,
+                            screenshotRes.UserName,
+                            reason,
+                            "Từ chối",
+                            "#f59e0b",
+                            "#fffbeb",
+                            "#b45309");
+
+                        _ = ModalDialogService.ShowWarningAsync(
+                            $"Chụp Màn Hình — {screenshotRes.MachineName}",
+                            reason);
+                    }
+                });
             };
 
             _hubService.ConnectedOrReconnected += FetchInitialDataAsync;
@@ -475,17 +602,34 @@ namespace DeskPilot.Admin.Avalonia.ViewModels
                         {
                             Tickets.Add(ticket);
                         }
+
+                        // Seed danh sách thông báo từ các ticket chưa đọc (mới nhất lên đầu)
+                        foreach (var ticket in oldTickets.Where(t => !t.IsRead).OrderBy(t => t.CreatedAt))
+                        {
+                            AddNotification(
+                                ticket.MachineName,
+                                ticket.UserName,
+                                ticket.Description,
+                                "Ticket",
+                                "#ef4444",
+                                "#fdf2f8",
+                                "#db2777",
+                                ticket.CreatedAt.ToString("HH:mm"),
+                                ticket.Id);
+                        }
                     }
                 });
 
                 await Task.WhenAll(
                     LoadActionLogsAsync(),
+                    LoadCsatSummaryAsync(),
                     LoadChatConversationsAsync(),
                     LoadDevicesAsync(),
                     LoadToolsAsync(),
                     LoadMaintenanceSchedulesAsync(),
                     LoadDeviceBorrowsAsync(),
-                    LoadKnowledgeArticlesAsync());
+                    LoadKnowledgeArticlesAsync(),
+                    LoadAlertsSlaDataAsync());
             }
             catch (Exception ex)
             {

@@ -107,6 +107,56 @@ namespace DeskPilot.Client.Helpers
                         panel.Children.Add(row);
                         break;
 
+                    case MarkdownBlockKind.NumberedItem:
+                        var numRow = new Grid { Margin = new Thickness(2, 2, 0, 2) };
+                        numRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                        numRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+                        var numLabel = new TextBlock
+                        {
+                            Text = $"{block.ItemNumber}.",
+                            FontSize = 12.5,
+                            FontWeight = FontWeights.Bold,
+                            Foreground = AccentIndigoBrush,
+                            Margin = new Thickness(0, 0, 7, 0),
+                            VerticalAlignment = VerticalAlignment.Top
+                        };
+                        Grid.SetColumn(numLabel, 0);
+
+                        var numTb = new TextBlock
+                        {
+                            FontSize = 12.5,
+                            LineHeight = 18,
+                            Foreground = BulletTextBrush,
+                            TextWrapping = TextWrapping.Wrap
+                        };
+                        AppendInlines(numTb.Inlines, block.Inlines);
+                        Grid.SetColumn(numTb, 1);
+
+                        numRow.Children.Add(numLabel);
+                        numRow.Children.Add(numTb);
+                        panel.Children.Add(numRow);
+                        break;
+
+                    case MarkdownBlockKind.CodeBlock:
+                        panel.Children.Add(new Border
+                        {
+                            Background = CreateFrozenBrush(241, 245, 249),
+                            CornerRadius = new CornerRadius(6),
+                            Padding = new Thickness(10, 7, 10, 7),
+                            Margin = new Thickness(0, 3, 0, 3),
+                            Child = new TextBlock
+                            {
+                                Text = block.RawText ?? string.Empty,
+                                FontFamily = CodeFontFamily,
+                                FontSize = 11.5,
+                                Foreground = PrimaryTextBrush,
+                                TextWrapping = TextWrapping.Wrap
+                            }
+                        });
+                        break;
+
+                    case MarkdownBlockKind.Quote:
                     case MarkdownBlockKind.Paragraph:
                         var paragraph = new TextBlock
                         {

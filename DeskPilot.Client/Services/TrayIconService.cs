@@ -44,6 +44,14 @@ namespace DeskPilot.Client.Services
                 BalloonIcon.Info);
         }
 
+        public void ShowInfoNotification(string title, string message, bool isWarning = false)
+        {
+            _notifyIcon.ShowBalloonTip(
+                title,
+                message,
+                isWarning ? BalloonIcon.Warning : BalloonIcon.Info);
+        }
+
         public void Dispose()
         {
             _notifyIcon.Dispose();

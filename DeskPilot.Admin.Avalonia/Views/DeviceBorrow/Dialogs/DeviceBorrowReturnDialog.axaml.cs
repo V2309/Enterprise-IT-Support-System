@@ -26,7 +26,7 @@ public partial class DeviceBorrowReturnDialog : UserControl
         TxtReturnDeviceInfo.Text = $"{record.DeviceName} ({record.DeviceCode})";
         TxtReturnBorrowerInfo.Text = $"Người mượn: {record.BorrowerName} - {record.BorrowerDepartment}";
         TxtReturnCondition.Text = "Hoạt động tốt, nguyên vẹn, đầy đủ phụ kiện";
-        TxtReceivedBy.Text = "IT Staff";
+        TxtReceivedBy.Text = _viewModel.IsAuthenticated ? _viewModel.CurrentUserDisplayName : "IT Staff";
         TxtReturnNotes.Text = "";
         CmbDeviceNextStatus.SelectedIndex = 0;
     }
@@ -48,7 +48,9 @@ public partial class DeviceBorrowReturnDialog : UserControl
         {
             ActualReturnDate = DateTime.UtcNow,
             ReturnCondition = string.IsNullOrWhiteSpace(TxtReturnCondition.Text) ? "Bình thường" : TxtReturnCondition.Text.Trim(),
-            ReceivedBy = string.IsNullOrWhiteSpace(TxtReceivedBy.Text) ? "IT Staff" : TxtReceivedBy.Text.Trim(),
+            ReceivedBy = string.IsNullOrWhiteSpace(TxtReceivedBy.Text)
+                ? (_viewModel.IsAuthenticated ? _viewModel.CurrentUserDisplayName : "IT Staff")
+                : TxtReceivedBy.Text.Trim(),
             DeviceNextStatus = nextStatus,
             Notes = TxtReturnNotes.Text?.Trim()
         };

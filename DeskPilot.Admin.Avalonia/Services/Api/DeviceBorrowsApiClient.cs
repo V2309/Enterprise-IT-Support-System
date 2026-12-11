@@ -34,6 +34,14 @@ public sealed class DeviceBorrowsApiClient : ApiClientBase
         BorrowDeviceRequest req, CancellationToken ct = default)
         => PostJsonAsync<BorrowDeviceRequest, DeviceBorrowRecordDto>("/api/deviceborrows", req, ct);
 
+    public Task<(bool Success, string? ErrorMessage, DeviceBorrowRecordDto? Data)> ApproveDeviceBorrowAsync(
+        Guid id, ApproveBorrowRequest? req = null, CancellationToken ct = default)
+        => PostJsonAsync<ApproveBorrowRequest, DeviceBorrowRecordDto>($"/api/deviceborrows/{id}/approve", req ?? new ApproveBorrowRequest(), ct);
+
+    public Task<(bool Success, string? ErrorMessage, DeviceBorrowRecordDto? Data)> RejectDeviceBorrowAsync(
+        Guid id, RejectBorrowRequest req, CancellationToken ct = default)
+        => PostJsonAsync<RejectBorrowRequest, DeviceBorrowRecordDto>($"/api/deviceborrows/{id}/reject", req, ct);
+
     public Task<(bool Success, string? ErrorMessage, DeviceBorrowRecordDto? Data)> ReturnDeviceAsync(
         Guid id, ReturnDeviceRequest req, CancellationToken ct = default)
         => PostJsonAsync<ReturnDeviceRequest, DeviceBorrowRecordDto>($"/api/deviceborrows/{id}/return", req, ct);

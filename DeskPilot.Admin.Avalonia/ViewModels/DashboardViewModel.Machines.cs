@@ -142,6 +142,7 @@ namespace DeskPilot.Admin.Avalonia.ViewModels
             target.SpoolerStatus = source.SpoolerStatus;
             target.StatusMessage = source.StatusMessage;
             target.IsOnline = source.IsOnline;
+            target.IsCritical = source.IsCritical;
             target.LastSeen = source.LastSeen;
             target.TopProcesses = source.TopProcesses ?? new List<ProcessInfoDto>();
         }
@@ -204,6 +205,7 @@ namespace DeskPilot.Admin.Avalonia.ViewModels
             }
 
             NotificationHelper.Show(alertTitle, alertContent);
+            AddNotification(status.MachineName, status.UserName, alertContent, "Cảnh báo", "#d97706", "#fffbeb", "#b45309");
         }
     }
 }

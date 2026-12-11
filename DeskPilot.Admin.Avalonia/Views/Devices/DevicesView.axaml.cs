@@ -1,9 +1,15 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
 using System.Text;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using DeskPilot.Admin.Avalonia.Helpers;
 using DeskPilot.Admin.Avalonia.Services;
@@ -124,6 +130,131 @@ public partial class DevicesView : UserControl
         catch (Exception ex)
         {
             await ModalDialogService.ShowErrorAsync("Lỗi đọc file", ex.Message);
+        }
+    }
+
+    private static readonly HttpClient QrHttp = new() { Timeout = TimeSpan.FromSeconds(15) };
+
+    private async void BtnShowQr_Click(object? sender, RoutedEventArgs e)
+    {
+        var device = (sender as Button)?.DataContext is DeviceRow r ? r.Item : (sender as Button)?.DataContext as DeviceDto;
+        if (device == null) return;
+
+        var webBaseUrl = Environment.GetEnvironmentVariable("DESKPILOT_WEB_URL")?.TrimEnd('/') ?? "http://localhost:3000";
+        var deviceUrl = $"{webBaseUrl}/device/{Uri.EscapeDataString(device.DeviceCode)}";
+        var qrApiUrl = $"https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=12&data={Uri.EscapeDataString(deviceUrl)}";
+
+        byte[]? pngBytes = null;
+        var qrImage = new Image { Width = 240, Height = 240, Stretch = Stretch.Uniform };
+        var statusText = new TextBlock
+        {
+            Text = "Đang tạo mã QR...",
+            FontSize = 12,
+            Foreground = new SolidColorBrush(Color.Parse("#64748B")),
+            HorizontalAlignment = HorizontalAlignment.Center
+        };
+
+        var btnClose = new Button { Content = "Đóng" };
+        btnClose.Classes.Add("btnGhost");
+        btnClose.Click += (_, _) => ModalDialogService.CloseCustomModal();
+
+        var btnOpen = new Button { Content = "Mở trang QR" };
+        btnOpen.Classes.Add("btnTinted");
+        btnOpen.Click += (_, _) =>
+        {
+            try { Process.Start(new ProcessStartInfo { FileName = deviceUrl, UseShellExecute = true }); } catch { }
+        };
+
+        var btnSave = new Button { Content = "Tải ảnh PNG", IsEnabled = false };
+        btnSave.Classes.Add("btnPrimary");
+        btnSave.Click += async (_, _) =>
+        {
+            if (pngBytes == null) return;
+            var topLevel = TopLevel.GetTopLevel(this);
+            if (topLevel?.StorageProvider == null) return;
+            var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title = "Lưu mã QR thiết bị",
+                SuggestedFileName = $"QR-{device.DeviceCode}.png",
+                DefaultExtension = "png",
+                FileTypeChoices = new[] { new FilePickerFileType("PNG Image") { Patterns = new[] { "*.png" } } }
+            });
+            if (file == null) return;
+            await using var stream = await file.OpenWriteAsync();
+            await stream.WriteAsync(pngBytes);
+            await ModalDialogService.ShowSuccessAsync("Đã lưu mã QR", $"Đã lưu file QR-{device.DeviceCode}.png để in dán lên thiết bị.");
+        };
+
+        var stack = new StackPanel { Spacing = 10, HorizontalAlignment = HorizontalAlignment.Center };
+        stack.Children.Add(new TextBlock
+        {
+            Text = $"Mã QR Thiết Bị — {device.DeviceCode}",
+            FontSize = 16.5,
+            FontWeight = FontWeight.Bold,
+            HorizontalAlignment = HorizontalAlignment.Center
+        });
+        stack.Children.Add(new TextBlock
+        {
+            Text = $"{device.Name} • {device.DeviceType}",
+            FontSize = 12.5,
+            Foreground = new SolidColorBrush(Color.Parse("#475569")),
+            HorizontalAlignment = HorizontalAlignment.Center
+        });
+        stack.Children.Add(new Border
+        {
+            Padding = new Thickness(12),
+            CornerRadius = new CornerRadius(12),
+            Background = Brushes.White,
+            BorderBrush = new SolidColorBrush(Color.Parse("#E2E8F0")),
+            BorderThickness = new Thickness(1),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Child = qrImage
+        });
+        stack.Children.Add(statusText);
+        stack.Children.Add(new TextBlock
+        {
+            Text = deviceUrl,
+            FontSize = 11,
+            Foreground = new SolidColorBrush(Color.Parse("#2563EB")),
+            TextWrapping = TextWrapping.Wrap,
+            TextAlignment = TextAlignment.Center,
+            MaxWidth = 360
+        });
+
+        var actions = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Spacing = 8,
+            Margin = new Thickness(0, 6, 0, 0)
+        };
+        actions.Children.Add(btnClose);
+        actions.Children.Add(btnOpen);
+        actions.Children.Add(btnSave);
+        stack.Children.Add(actions);
+
+        ModalDialogService.ShowCustomModal(new Border
+        {
+            Width = 420,
+            Padding = new Thickness(24),
+            CornerRadius = new CornerRadius(16),
+            Background = Brushes.White,
+            BorderBrush = new SolidColorBrush(Color.Parse("#E2E8F0")),
+            BorderThickness = new Thickness(1),
+            Child = stack
+        });
+
+        try
+        {
+            pngBytes = await QrHttp.GetByteArrayAsync(qrApiUrl);
+            using var ms = new MemoryStream(pngBytes);
+            qrImage.Source = new Bitmap(ms);
+            statusText.Text = "Quét bằng điện thoại để xem thông tin, mượn hoặc báo hỏng thiết bị.";
+            btnSave.IsEnabled = true;
+        }
+        catch
+        {
+            statusText.Text = "Không tải được ảnh QR (kiểm tra kết nối Internet). Bạn vẫn có thể mở link bên dưới.";
         }
     }
 

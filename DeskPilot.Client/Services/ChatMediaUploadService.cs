@@ -23,12 +23,25 @@ namespace DeskPilot.Client.Services
             _settings = settings;
         }
 
-        public async Task<string> UploadImageStreamAsync(
+        public Task<string> UploadImageStreamAsync(
             Stream stream,
             string fileName,
             CancellationToken cancellationToken = default)
+            => UploadToEndpointAsync("/api/chat/upload", stream, fileName, cancellationToken);
+
+        public Task<string> UploadScreenshotStreamAsync(
+            Stream stream,
+            string fileName,
+            CancellationToken cancellationToken = default)
+            => UploadToEndpointAsync("/api/machines/screenshot-upload", stream, fileName, cancellationToken);
+
+        private async Task<string> UploadToEndpointAsync(
+            string relativePath,
+            Stream stream,
+            string fileName,
+            CancellationToken cancellationToken)
         {
-            var uploadEndpoint = $"{_settings.ServerBaseUrl.TrimEnd('/')}/api/chat/upload";
+            var uploadEndpoint = $"{_settings.ServerBaseUrl.TrimEnd('/')}{relativePath}";
 
             using var form = new MultipartFormDataContent();
             using var streamContent = new StreamContent(stream);

@@ -1,15 +1,19 @@
 using System;
+using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
-using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
-using DeskPilot.Admin.Avalonia.Helpers;
 using DeskPilot.Admin.Avalonia.Services;
 using DeskPilot.Admin.Avalonia.ViewModels;
+using DeskPilot.Admin.Avalonia.Views.Knowledge;
 using DeskPilot.Admin.Avalonia.Views.Knowledge.Dialogs;
 using DeskPilot.Shared.DTO;
 
@@ -17,11 +21,25 @@ namespace DeskPilot.Admin.Avalonia.Views;
 
 public partial class KnowledgeBaseView : UserControl
 {
+    private static readonly IBrush StatusReadyBrush = Brush.Parse("#16A34A");
+    private static readonly IBrush StatusThinkingBrush = Brush.Parse("#4F46E5");
+
     private DashboardViewModel? ViewModel => DataContext as DashboardViewModel;
+
+    private RagChatMode _selectedMode = RagChatMode.HybridStandard;
+    private bool _isSending;
+    private bool _userScrolledUp;
+    private int _conversationVersion;
+    private CancellationTokenSource? _activeStreamCts;
+    private readonly List<KnowledgeChatTurnDto> _chatHistory = new();
 
     public KnowledgeBaseView()
     {
         InitializeComponent();
+
+        // Intercept Enter (send) vs Shift+Enter (newline) before TextBox consumes Enter
+        TxtRagComposer.AddHandler(InputElement.KeyDownEvent, TxtRagComposer_KeyDown, RoutingStrategies.Tunnel);
+
         AttachedToVisualTree += async (_, _) =>
         {
             if (ViewModel != null && ViewModel.KnowledgeArticles.Count == 0)
@@ -30,6 +48,35 @@ public partial class KnowledgeBaseView : UserControl
             }
         };
     }
+
+    // =========================================================================
+    // SEGMENTED WORKSPACE TABS (ASSISTANT CHAT vs SOP DOCUMENT LIBRARY)
+    // =========================================================================
+
+    private void BtnTabAssistant_Click(object? sender, RoutedEventArgs e) => SetActiveWorkspaceTab(showAssistant: true);
+
+    private void BtnTabDocuments_Click(object? sender, RoutedEventArgs e) => SetActiveWorkspaceTab(showAssistant: false);
+
+    private void SetActiveWorkspaceTab(bool showAssistant)
+    {
+        RagAssistantWorkspace.IsVisible = showAssistant;
+        SopDocumentsWorkspace.IsVisible = !showAssistant;
+
+        BtnTabAssistant.Classes.Clear();
+        BtnTabAssistant.Classes.Add(showAssistant ? "segTabActive" : "segTab");
+
+        BtnTabDocuments.Classes.Clear();
+        BtnTabDocuments.Classes.Add(!showAssistant ? "segTabActive" : "segTab");
+
+        if (showAssistant)
+        {
+            TxtRagComposer.Focus();
+        }
+    }
+
+    // =========================================================================
+    // KNOWLEDGE BASE DOCUMENT MANAGEMENT
+    // =========================================================================
 
     private string? GetSelectedFilterCategory()
     {
@@ -61,6 +108,24 @@ public partial class KnowledgeBaseView : UserControl
     {
         if (ViewModel == null) return;
         ModalDialogService.ShowCustomModal(new KnowledgeEditDialog(ViewModel));
+    }
+
+    private void BtnPreviewArticle_Click(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel == null) return;
+        if (sender is Button { DataContext: KnowledgeArticleDto article })
+        {
+            var syntheticHit = new KnowledgeSearchHitDto
+            {
+                ArticleId = article.Id,
+                Title = article.Title,
+                Category = article.Category,
+                Snippet = article.ContentPreview,
+                ChunkIndex = 0,
+                MatchMode = article.HasEmbeddings ? "Hybrid" : "Keyword"
+            };
+            ModalDialogService.ShowCustomModal(new KnowledgePreviewDialog(ViewModel, syntheticHit, article));
+        }
     }
 
     private void BtnEdit_Click(object? sender, RoutedEventArgs e)
@@ -126,7 +191,7 @@ public partial class KnowledgeBaseView : UserControl
                     Category = "General",
                     Tags = $"{title}, {Path.GetFileNameWithoutExtension(file.Name).Replace('-', ' ').Replace('_', ' ')}",
                     Content = content,
-                    Author = Environment.UserName,
+                    Author = ViewModel.IsAuthenticated ? ViewModel.CurrentUserDisplayName : Environment.UserName,
                     IsActive = true
                 };
 
@@ -144,88 +209,363 @@ public partial class KnowledgeBaseView : UserControl
             $"Đã nhập và lập chỉ mục thành công {imported}/{files.Count} tài liệu vào Kho Kiến thức IT.");
     }
 
-    private async void BtnTestRag_Click(object? sender, RoutedEventArgs e) => await RunRagTestAsync();
+    // =========================================================================
+    // MULTI-TURN EDITORIAL RAG AI CHATBOT
+    // =========================================================================
 
-    private async void TxtRagTestQuery_KeyDown(object? sender, KeyEventArgs e)
+    private void TxtRagComposer_TextChanged(object? sender, TextChangedEventArgs e)
     {
-        if (e.Key == Key.Enter)
+        UpdateSendButtonState();
+    }
+
+    private void TxtRagComposer_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && !e.KeyModifiers.HasFlag(KeyModifiers.Shift))
         {
-            await RunRagTestAsync();
+            e.Handled = true;
+            _ = SendFromComposerAsync();
         }
     }
 
-    private async Task RunRagTestAsync()
+    private async void BtnSendRag_Click(object? sender, RoutedEventArgs e)
     {
-        if (ViewModel == null) return;
-        var q = TxtRagTestQuery.Text?.Trim();
-        if (string.IsNullOrWhiteSpace(q)) return;
+        await SendFromComposerAsync();
+    }
 
-        BtnTestRag.IsEnabled = false;
-        RagAnswerCard.IsVisible = false;
-        RagThinkingBanner.IsVisible = true;
+    private void BtnStopRag_Click(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            _activeStreamCts?.Cancel();
+        }
+        catch
+        {
+            // Ignore already disposed CTS
+        }
+    }
 
-        var sw = System.Diagnostics.Stopwatch.StartNew();
-        TxtRagThinkingTitle.Text = "Thinking... (0.0s)";
-        TxtRagThinkingDetail.Text = "• Bước 1: Tạo Vector Embedding & truy xuất tài liệu nội bộ khớp nhất...";
-        TxtRagTestMeta.Text = "Đang xử lý RAG...";
+    private async void BtnQuickPrompt_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string prompt } && !string.IsNullOrWhiteSpace(prompt))
+        {
+            await SubmitQuestionAsync(prompt);
+        }
+    }
 
-        var thinkingTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+    private void BtnNewChat_Click(object? sender, RoutedEventArgs e)
+    {
+        try { _activeStreamCts?.Cancel(); } catch { }
+        _conversationVersion++;
+        _isSending = false;
+        _userScrolledUp = false;
+        _chatHistory.Clear();
+
+        ChatMessagesPanel.Children.Clear();
+        ChatMessagesPanel.IsVisible = false;
+        ChatWelcomeState.IsVisible = true;
+        ScrollBottomPillHost.IsVisible = false;
+
+        SetHeaderStatus(isThinking: false, "Sẵn sàng");
+        BtnStopRag.IsVisible = false;
+        BtnSendRag.IsVisible = true;
+        UpdateSendButtonState();
+        TxtRagComposer.Focus();
+    }
+
+    private void ChatScrollViewer_ScrollChanged(object? sender, ScrollChangedEventArgs e)
+    {
+        if (!ChatMessagesPanel.IsVisible)
+        {
+            ScrollBottomPillHost.IsVisible = false;
+            return;
+        }
+
+        double maxOffset = Math.Max(0, ChatScrollViewer.Extent.Height - ChatScrollViewer.Viewport.Height);
+        double distanceFromBottom = maxOffset - ChatScrollViewer.Offset.Y;
+        _userScrolledUp = distanceFromBottom > 90;
+        ScrollBottomPillHost.IsVisible = _userScrolledUp;
+    }
+
+    private void BtnScrollToBottom_Click(object? sender, RoutedEventArgs e)
+    {
+        _userScrolledUp = false;
+        ScrollBottomPillHost.IsVisible = false;
+        ScrollChatToEnd(force: true);
+    }
+
+    private void MenuRagMode_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not MenuItem { Tag: string modeTag }) return;
+
+        switch (modeTag)
+        {
+            case "HybridDeep":
+                _selectedMode = RagChatMode.HybridDeep;
+                TxtRagModeIcon.Text = "✦";
+                TxtRagModeLabel.Text = "Hybrid RAG (Chuyên sâu • Top 8)";
+                break;
+
+            case "SearchOnly":
+                _selectedMode = RagChatMode.SearchOnly;
+                TxtRagModeIcon.Text = "⌕";
+                TxtRagModeLabel.Text = "Chỉ tìm tài liệu";
+                break;
+
+            default:
+                _selectedMode = RagChatMode.HybridStandard;
+                TxtRagModeIcon.Text = "✦";
+                TxtRagModeLabel.Text = "Hybrid RAG";
+                break;
+        }
+    }
+
+    private async Task OpenCitationPreviewAsync(KnowledgeSearchHitDto hit)
+    {
+        if (ViewModel == null || hit.ArticleId == Guid.Empty) return;
+        var article = await ViewModel.GetKnowledgeArticleForPreviewAsync(hit.ArticleId);
+        ModalDialogService.ShowCustomModal(new KnowledgePreviewDialog(ViewModel, hit, article));
+    }
+
+    private async Task SendFromComposerAsync()
+    {
+        var query = TxtRagComposer.Text?.Trim();
+        if (string.IsNullOrWhiteSpace(query) || _isSending) return;
+
+        TxtRagComposer.Text = string.Empty;
+        await SubmitQuestionAsync(query);
+    }
+
+    private async Task SubmitQuestionAsync(string query, bool appendUserBubble = true)
+    {
+        if (ViewModel == null || _isSending || string.IsNullOrWhiteSpace(query)) return;
+
+        _isSending = true;
+        _userScrolledUp = false;
+        ScrollBottomPillHost.IsVisible = false;
+
+        int convVersion = _conversationVersion;
+        var activeMode = _selectedMode;
+
+        using var streamCts = new CancellationTokenSource();
+        _activeStreamCts = streamCts;
+
+        ChatWelcomeState.IsVisible = false;
+        ChatMessagesPanel.IsVisible = true;
+
+        // 1. Append User Bubble (skipped on Regenerate when replacing the previous assistant turn)
+        if (appendUserBubble)
+        {
+            ChatMessagesPanel.Children.Add(RagChatBubbleFactory.BuildUserBubble(query, DateTime.Now));
+        }
+
+        // 2. Append Assistant Turn with Live Thinking Accordion, Citation Quick-Preview & Regenerate
+        RagChatBubbleFactory.RagAssistantTurnView? assistantTurn = null;
+        assistantTurn = RagChatBubbleFactory.BuildAssistantTurn(
+            activeMode,
+            CopyTextToClipboardAsync,
+            OpenCitationPreviewAsync,
+            async () =>
+            {
+                if (_isSending || assistantTurn == null) return;
+                ChatMessagesPanel.Children.Remove(assistantTurn.Root);
+                TrimTrailingHistoryPairIfMatches(query);
+                await SubmitQuestionAsync(query, appendUserBubble: false);
+            });
+
+        ChatMessagesPanel.Children.Add(assistantTurn.Root);
+        ScrollChatToEnd(force: true);
+
+        // Toggle Stop button in composer while generating
+        BtnSendRag.IsVisible = false;
+        BtnStopRag.IsVisible = true;
+        UpdateSendButtonState();
+        SetHeaderStatus(isThinking: true, "Đang suy luận... 0.0s");
+
+        var sw = Stopwatch.StartNew();
+        var thinkingTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(180) };
         thinkingTimer.Tick += (_, _) =>
         {
-            double sec = sw.Elapsed.TotalSeconds;
-            TxtRagThinkingTitle.Text = $"Thinking... ({sec:0.0}s)";
-            if (sec >= 1.2)
+            if (convVersion != _conversationVersion)
             {
-                TxtRagThinkingDetail.Text =
-                    "• Bước 1: Đã truy xuất Kho Kiến thức (Hybrid RAG)\n" +
-                    "• Bước 2: Đang gọi AI Model (ưu tiên OpenAI → fallback Gemini 2.5) để tổng hợp câu trả lời...";
+                thinkingTimer.Stop();
+                return;
             }
+
+            double sec = sw.Elapsed.TotalSeconds;
+            assistantTurn.UpdateThinkingProgress(sec);
+            SetHeaderStatus(isThinking: true, $"Đang suy luận... {sec:0.0}s");
         };
         thinkingTimer.Start();
 
         try
         {
-            var (success, error, response) = await ViewModel.AskKnowledgeRagAsync(q, topK: 3);
-            if (!success || response == null)
+            if (activeMode == RagChatMode.SearchOnly)
             {
-                TxtRagTestMeta.Text = $"Lỗi truy xuất RAG: {error ?? "Không nhận được phản hồi"}";
-                RagAnswerCard.IsVisible = false;
-                return;
-            }
+                var hits = await ViewModel.SearchKnowledgeRagAsync(query, topK: 6);
+                sw.Stop();
+                if (convVersion != _conversationVersion) return;
 
-            RagAnswerBody.Content = MarkdownRenderer.BuildPanel(response.Answer);
-            TxtRagAnswerBadge.Text = response.LatencyMs > 0
-                ? $"{response.ModelUsed} • {response.LatencyMs} ms"
-                : (string.IsNullOrWhiteSpace(response.ModelUsed) ? "Hybrid RAG" : response.ModelUsed);
+                string summary = hits.Count > 0
+                    ? $"Đã tìm thấy **{hits.Count} đoạn tài liệu** phù hợp nhất trong Kho Kiến thức IT nội bộ cho truy vấn của bạn. Bấm vào từng thẻ bên dưới để đọc toàn bộ bài SOP."
+                    : "Không tìm thấy tài liệu nào khớp với từ khóa này trong Kho Kiến thức IT. Bạn có thể thử diễn đạt lại câu hỏi hoặc import thêm tài liệu SOP.";
 
-            if (response.PipelineLogs is { Count: > 0 })
-            {
-                TxtRagPipelineLogs.Text = string.Join("\n", response.PipelineLogs);
-                RagPipelineLogBox.IsVisible = true;
+                var traceLogs = new List<string>
+                {
+                    "[Mode] SearchOnly (Okapi BM25 + Semantic Vector, TopK=6, 0 LLM Token)",
+                    $"[Query] \"{query}\"",
+                    $"[Result] {hits.Count} đoạn tài liệu khớp • {sw.ElapsedMilliseconds} ms"
+                };
+
+                assistantTurn.CompleteWithSuccess(
+                    answerMarkdown: summary,
+                    citations: hits,
+                    pipelineLogs: traceLogs,
+                    modelLabel: "Chỉ tìm tài liệu • Top 6",
+                    elapsedSeconds: sw.Elapsed.TotalSeconds,
+                    latencyMs: sw.ElapsedMilliseconds);
             }
             else
             {
-                RagPipelineLogBox.IsVisible = false;
+                int topK = activeMode == RagChatMode.HybridDeep ? 8 : 4;
+                var historySnapshot = _chatHistory.Count > 0
+                    ? new List<KnowledgeChatTurnDto>(_chatHistory)
+                    : null;
+
+                var (success, error, response) = await ViewModel.AskKnowledgeRagStreamAsync(
+                    query,
+                    topK,
+                    historySnapshot,
+                    delta => Dispatcher.UIThread.Post(() =>
+                    {
+                        if (convVersion != _conversationVersion || streamCts.IsCancellationRequested) return;
+                        assistantTurn.AppendStreamDelta(delta);
+                        SetHeaderStatus(isThinking: true, "Đang trả lời trực tiếp...");
+                        ScrollChatToEnd(force: false);
+                    }),
+                    streamCts.Token);
+
+                sw.Stop();
+                if (convVersion != _conversationVersion) return;
+
+                if (streamCts.IsCancellationRequested)
+                {
+                    assistantTurn.CompleteStopped(sw.Elapsed.TotalSeconds);
+                    if (!string.IsNullOrWhiteSpace(assistantTurn.CurrentText))
+                    {
+                        AppendHistoryPair(query, assistantTurn.CurrentText);
+                    }
+                }
+                else if (!success || response == null)
+                {
+                    assistantTurn.CompleteWithError(
+                        error ?? "Không nhận được phản hồi từ máy chủ RAG.",
+                        sw.Elapsed.TotalSeconds);
+                }
+                else
+                {
+                    AppendHistoryPair(query, response.Answer);
+
+                    string modePrefix = !string.IsNullOrWhiteSpace(response.PipelineMode) &&
+                                        response.PipelineMode.Contains("Tavily", StringComparison.OrdinalIgnoreCase)
+                        ? "🌐 Tavily Web"
+                        : (activeMode == RagChatMode.HybridDeep
+                            ? "Hybrid RAG (Top 8)"
+                            : "Hybrid RAG");
+                    string modelLabel = string.IsNullOrWhiteSpace(response.ModelUsed)
+                        ? modePrefix
+                        : $"{modePrefix} • {response.ModelUsed}";
+
+                    assistantTurn.CompleteWithSuccess(
+                        answerMarkdown: response.Answer,
+                        citations: response.Citations,
+                        pipelineLogs: response.PipelineLogs,
+                        modelLabel: modelLabel,
+                        elapsedSeconds: sw.Elapsed.TotalSeconds,
+                        latencyMs: response.LatencyMs);
+                }
             }
 
-            RagResultsControl.ItemsSource = response.Citations;
-            RagCitationsSection.IsVisible = response.Citations.Count > 0;
-            RagAnswerCard.IsVisible = true;
-
-            TxtRagTestMeta.Text = response.Citations.Count > 0
-                ? $"Hoàn tất trong {response.LatencyMs} ms • Model: {response.ModelUsed}"
-                : "Không tìm thấy tài liệu khớp";
+            ScrollChatToEnd(force: false);
+        }
+        catch (OperationCanceledException) when (streamCts.IsCancellationRequested)
+        {
+            sw.Stop();
+            if (convVersion != _conversationVersion) return;
+            assistantTurn.CompleteStopped(sw.Elapsed.TotalSeconds);
+            if (!string.IsNullOrWhiteSpace(assistantTurn.CurrentText))
+            {
+                AppendHistoryPair(query, assistantTurn.CurrentText);
+            }
         }
         catch (Exception ex)
         {
-            TxtRagTestMeta.Text = $"Lỗi truy xuất: {ex.Message}";
-            RagAnswerCard.IsVisible = false;
+            sw.Stop();
+            if (convVersion != _conversationVersion) return;
+            assistantTurn.CompleteWithError(ex.Message, sw.Elapsed.TotalSeconds);
+            ScrollChatToEnd(force: false);
         }
         finally
         {
             thinkingTimer.Stop();
-            RagThinkingBanner.IsVisible = false;
-            BtnTestRag.IsEnabled = true;
+            if (ReferenceEquals(_activeStreamCts, streamCts))
+            {
+                _activeStreamCts = null;
+            }
+            if (convVersion == _conversationVersion)
+            {
+                _isSending = false;
+                BtnStopRag.IsVisible = false;
+                BtnSendRag.IsVisible = true;
+                SetHeaderStatus(isThinking: false, "Sẵn sàng");
+                UpdateSendButtonState();
+            }
+        }
+    }
+
+    private void AppendHistoryPair(string userQuery, string assistantReply)
+    {
+        _chatHistory.Add(new KnowledgeChatTurnDto { Role = "user", Content = userQuery });
+        _chatHistory.Add(new KnowledgeChatTurnDto { Role = "assistant", Content = assistantReply });
+        if (_chatHistory.Count > 20)
+        {
+            _chatHistory.RemoveRange(0, _chatHistory.Count - 20);
+        }
+    }
+
+    private void TrimTrailingHistoryPairIfMatches(string userQuery)
+    {
+        if (_chatHistory.Count >= 2 &&
+            _chatHistory[^2].Role == "user" &&
+            string.Equals(_chatHistory[^2].Content, userQuery, StringComparison.Ordinal))
+        {
+            _chatHistory.RemoveRange(_chatHistory.Count - 2, 2);
+        }
+    }
+
+    private void UpdateSendButtonState()
+    {
+        if (BtnSendRag == null || TxtRagComposer == null) return;
+        BtnSendRag.IsEnabled = !_isSending && !string.IsNullOrWhiteSpace(TxtRagComposer.Text);
+    }
+
+    private void SetHeaderStatus(bool isThinking, string text)
+    {
+        RagStatusDot.Fill = isThinking ? StatusThinkingBrush : StatusReadyBrush;
+        TxtRagStatus.Text = text;
+    }
+
+    private void ScrollChatToEnd(bool force)
+    {
+        if (!force && _userScrolledUp) return;
+        Dispatcher.UIThread.Post(() => ChatScrollViewer.ScrollToEnd(), DispatcherPriority.Background);
+    }
+
+    private async Task CopyTextToClipboardAsync(string text)
+    {
+        var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
+        if (clipboard != null)
+        {
+            await clipboard.SetTextAsync(text);
         }
     }
 

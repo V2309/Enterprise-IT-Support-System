@@ -35,6 +35,19 @@
         <Grid Grid.Row="1" ColumnDefinitions="*,*,*,*" Margin="0,0,0,16">
             <Border Grid.Column="0" Classes="kpiCard" Margin="0,0,12,0">
                 <Grid ColumnDefinitions="Auto,*">
+                    <Border Grid.Column="0" Width="44" Height="44" CornerRadius="12" Background="{StaticResource WarningTint}" Margin="0,0,13,0">
+                        <PathIcon Data="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm.5-13H11v6l5.2 3.2.8-1.3-4.5-2.7V7z"
+                                  Foreground="{StaticResource WarningPrimary}" Width="18" Height="18" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="Chờ IT duyệt" Classes="kpiLabel"/>
+                        <TextBlock Text="{Binding PendingBorrowCount}" Classes="kpiValue" Foreground="{StaticResource WarningPrimary}" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Border Grid.Column="1" Classes="kpiCard" Margin="0,0,12,0">
+                <Grid ColumnDefinitions="Auto,*">
                     <Border Grid.Column="0" Width="44" Height="44" CornerRadius="12" Background="{StaticResource BrandTint}" Margin="0,0,13,0">
                         <PathIcon Data="M20 18c1.1 0 1.99-.9 1.99-2L22 6c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2H0v2h24v-2h-4zM4 6h16v10H4V6z"
                                   Foreground="{StaticResource BrandPrimary}" Width="18" Height="18" HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -46,7 +59,7 @@
                 </Grid>
             </Border>
 
-            <Border Grid.Column="1" Classes="kpiCard" Margin="0,0,12,0">
+            <Border Grid.Column="2" Classes="kpiCard" Margin="0,0,12,0">
                 <Grid ColumnDefinitions="Auto,*">
                     <Border Grid.Column="0" Width="44" Height="44" CornerRadius="12" Background="{StaticResource DangerTint}" Margin="0,0,13,0">
                         <PathIcon Data="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"
@@ -59,7 +72,7 @@
                 </Grid>
             </Border>
 
-            <Border Grid.Column="2" Classes="kpiCard" Margin="0,0,12,0">
+            <Border Grid.Column="3" Classes="kpiCard">
                 <Grid ColumnDefinitions="Auto,*">
                     <Border Grid.Column="0" Width="44" Height="44" CornerRadius="12" Background="{StaticResource SuccessTint}" Margin="0,0,13,0">
                         <PathIcon Data="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"
@@ -68,19 +81,6 @@
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <TextBlock Text="Đã hoàn trả" Classes="kpiLabel"/>
                         <TextBlock Text="{Binding ReturnedCount}" Classes="kpiValue" Foreground="{StaticResource SuccessPrimary}" Margin="0,2,0,0"/>
-                    </StackPanel>
-                </Grid>
-            </Border>
-
-            <Border Grid.Column="3" Classes="kpiCard">
-                <Grid ColumnDefinitions="Auto,*">
-                    <Border Grid.Column="0" Width="44" Height="44" CornerRadius="12" Background="{StaticResource VioletTint}" Margin="0,0,13,0">
-                        <PathIcon Data="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"
-                                  Foreground="{StaticResource VioletPrimary}" Width="18" Height="18" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border>
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                        <TextBlock Text="Tổng lượt phiếu" Classes="kpiLabel"/>
-                        <TextBlock Text="{Binding DeviceBorrows.Count}" Classes="kpiValue" Margin="0,2,0,0"/>
                     </StackPanel>
                 </Grid>
             </Border>
@@ -102,9 +102,11 @@
                 <ComboBox x:Name="CmbStatus" Grid.Column="1" Height="36" Margin="0,0,10,0"
                           VerticalContentAlignment="Center" FontSize="12" HorizontalAlignment="Stretch" SelectedIndex="0">
                     <ComboBoxItem Content="Tất cả trạng thái"/>
+                    <ComboBoxItem Content="Chờ duyệt"/>
                     <ComboBoxItem Content="Đang mượn"/>
                     <ComboBoxItem Content="Quá hạn"/>
                     <ComboBoxItem Content="Đã trả"/>
+                    <ComboBoxItem Content="Đã từ chối"/>
                 </ComboBox>
 
                 <ComboBox x:Name="CmbDepartment" Grid.Column="2" Height="36" Margin="0,0,10,0"
@@ -218,10 +220,19 @@
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
 
-                        <DataGridTemplateColumn Header="THAO TÁC" Width="135">
+                        <DataGridTemplateColumn Header="THAO TÁC" Width="185">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate DataType="h:BorrowRow">
                                     <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="8,0">
+                                        <Button Classes="btnSuccess" Content="Duyệt"
+                                                Height="28" Padding="10,0" FontSize="11" CornerRadius="7"
+                                                IsVisible="{Binding Item.CanApproveOrReject}"
+                                                Click="BtnApproveRow_Click"/>
+                                        <Button Classes="btnGhost" Content="Từ chối"
+                                                Height="28" Padding="8,0" FontSize="11" CornerRadius="7"
+                                                Foreground="{StaticResource DangerPrimary}"
+                                                IsVisible="{Binding Item.CanApproveOrReject}"
+                                                Click="BtnRejectRow_Click"/>
                                         <Button Classes="btnTinted" Content="Nhận trả"
                                                 Height="28" Padding="9,0" FontSize="11" CornerRadius="7"
                                                 IsEnabled="{Binding Item.CanReturn}"
@@ -231,6 +242,12 @@
                                                 Background="{StaticResource SuccessTint}" BorderBrush="{StaticResource SuccessBorder}" BorderThickness="1"
                                                 CornerRadius="7" Padding="7,3" VerticalAlignment="Center">
                                             <TextBlock Text="✓ Đã trả" FontSize="10.5" Foreground="{StaticResource SuccessPrimary}" FontWeight="SemiBold"/>
+                                        </Border>
+                                        <Border IsVisible="{Binding Item.IsRejected}"
+                                                Background="{StaticResource DangerTint}" BorderBrush="{StaticResource DangerBorder}" BorderThickness="1"
+                                                CornerRadius="7" Padding="7,3" VerticalAlignment="Center"
+                                                ToolTip.Tip="{Binding Item.RejectionReason}">
+                                            <TextBlock Text="✕ Từ chối" FontSize="10.5" Foreground="{StaticResource DangerPrimary}" FontWeight="SemiBold"/>
                                         </Border>
                                         <Button Width="28" Height="28" Padding="0" Background="{StaticResource DangerTint}" CornerRadius="7"
                                                 BorderThickness="0" Cursor="Hand" Click="BtnDeleteRow_Click" ToolTip.Tip="Xóa phiếu mượn">

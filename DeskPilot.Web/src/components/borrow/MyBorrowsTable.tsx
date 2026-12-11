@@ -1,14 +1,57 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
+import Link from "next/link";
 import { DeviceBorrowRecord } from "@/types/device";
-import { CheckCircle2, AlertCircle, Clock, RefreshCw, Laptop } from "lucide-react";
+import { RefreshCw, Search } from "lucide-react";
 
 interface MyBorrowsTableProps {
   borrows: DeviceBorrowRecord[];
   loading: boolean;
   onRefresh: () => void;
   userName: string;
+  onLookupUser: (name: string) => void;
+}
+
+function StatusBadge({ b }: { b: DeviceBorrowRecord }) {
+  if (b.status === "Pending") {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#EA580C] bg-[#FFF7ED] px-2.5 py-1 rounded-full">
+        <span className="w-1.5 h-1.5 rounded-full bg-[#F97316]" />
+        Chờ IT duyệt
+      </span>
+    );
+  }
+  if (b.status === "Rejected") {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#DC2626] bg-[#FEF2F2] px-2.5 py-1 rounded-full">
+        <span className="w-1.5 h-1.5 rounded-full bg-[#DC2626]" />
+        Đã từ chối
+      </span>
+    );
+  }
+  if (b.status === "Returned") {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#059669] bg-[#ECFDF5] px-2.5 py-1 rounded-full">
+        <span className="w-1.5 h-1.5 rounded-full bg-[#059669]" />
+        Đã trả
+      </span>
+    );
+  }
+  if (b.isOverdue) {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#DC2626] bg-[#FEF2F2] px-2.5 py-1 rounded-full">
+        <span className="w-1.5 h-1.5 rounded-full bg-[#DC2626]" />
+        Quá hạn
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#111111] bg-[#F5F5F7] px-2.5 py-1 rounded-full">
+      <span className="w-1.5 h-1.5 rounded-full bg-[#141414]" />
+      Đang mượn
+    </span>
+  );
 }
 
 export function MyBorrowsTable({
@@ -16,87 +59,122 @@ export function MyBorrowsTable({
   loading,
   onRefresh,
   userName,
+  onLookupUser,
 }: MyBorrowsTableProps) {
+  const [nameInput, setNameInput] = useState(userName);
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (nameInput.trim()) {
+      onLookupUser(nameInput.trim());
+    }
+  };
+
   return (
-    <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
-      {/* Header bar */}
-      <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between bg-slate-50/60">
+    <div className="bg-white border border-[#EBEBEF] rounded-[20px] overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+      <div className="px-6 py-4 border-b border-[#F1F1F4] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h3 className="font-semibold text-xs text-slate-900">Thiết bị mượn của {userName || "bạn"}</h3>
-          <p className="text-[11px] text-slate-400">
-            Theo dõi trạng thái và thời hạn hoàn trả thiết bị CNTT
+          <h2 className="font-bold text-base text-[#111111]">
+            Phiếu mượn của {userName || "bạn"}
+          </h2>
+          <p className="text-xs text-[#71717A] mt-0.5">
+            Theo dõi trạng thái phê duyệt từ IT, hạn trả và lịch sử bàn giao
           </p>
         </div>
-        <button
-          onClick={onRefresh}
-          className="inline-flex items-center gap-1 text-xs text-slate-600 hover:text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 px-2.5 py-1 rounded-md transition-colors"
-        >
-          <RefreshCw className={`w-3 h-3 ${loading ? "animate-spin" : ""}`} />
-          <span>Làm mới</span>
-        </button>
+
+        <div className="flex items-center gap-2">
+          <form onSubmit={handleSearch} className="flex items-center gap-1.5">
+            <div className="relative">
+              <Search
+                className="w-3.5 h-3.5 text-[#71717A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                aria-hidden="true"
+              />
+              <input
+                type="text"
+                value={nameInput}
+                onChange={(e) => setNameInput(e.target.value)}
+                placeholder="Nhập họ tên..."
+                aria-label="Tra cứu phiếu theo họ tên"
+                className="pl-8 pr-3 py-2 text-xs bg-[#F5F5F7] border border-transparent focus:bg-white focus:border-[#141414] rounded-full focus:outline-none w-44 transition-colors duration-200"
+              />
+            </div>
+            <button
+              type="submit"
+              className="text-xs font-medium bg-[#141414] hover:bg-[#F97316] text-white px-4 py-2 rounded-full cursor-pointer transition-colors duration-200"
+            >
+              Tra cứu
+            </button>
+          </form>
+
+          <button
+            type="button"
+            onClick={onRefresh}
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#111111] bg-[#F5F5F7] hover:bg-[#EAEAEF] px-3.5 py-2 rounded-full cursor-pointer transition-colors duration-200"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} aria-hidden="true" />
+            <span>Làm mới</span>
+          </button>
+        </div>
       </div>
 
       {borrows.length === 0 ? (
-        <div className="p-8 text-center">
-          <div className="w-10 h-10 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-2">
-            <Laptop className="w-5 h-5" />
-          </div>
-          <p className="text-xs font-semibold text-slate-800">Bạn chưa mượn thiết bị nào</p>
-          <p className="text-[11px] text-slate-400 mt-0.5">
-            Chọn thiết bị từ tab &quot;Kho thiết bị&quot; để đăng ký mượn khi cần công tác hoặc dự án.
+        <div className="py-14 px-4 text-center">
+          <p className="text-sm font-bold text-[#111111]">Chưa có phiếu mượn nào</p>
+          <p className="text-xs text-[#71717A] mt-1">
+            Chọn thiết bị ở Kho thiết bị để đăng ký mượn hoặc nhập họ tên vào ô tra cứu phía trên.
           </p>
         </div>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 text-[11px] font-bold text-slate-500 uppercase border-b border-slate-200">
+            <thead className="bg-[#FAFAFB] text-[11px] font-medium text-[#71717A] uppercase tracking-wider border-b border-[#F1F1F4]">
               <tr>
-                <th className="px-4 py-2.5">Thiết bị</th>
-                <th className="px-4 py-2.5">Ngày mượn</th>
-                <th className="px-4 py-2.5">Hạn trả</th>
-                <th className="px-4 py-2.5">Mục đích</th>
-                <th className="px-4 py-2.5">Trạng thái</th>
+                <th className="px-6 py-3.5">Thiết bị</th>
+                <th className="px-6 py-3.5">Ngày gửi</th>
+                <th className="px-6 py-3.5">Hạn trả</th>
+                <th className="px-6 py-3.5">Mục đích / Phản hồi</th>
+                <th className="px-6 py-3.5">Trạng thái</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[#F1F1F4]">
               {borrows.map((b) => (
-                <tr key={b.id} className="hover:bg-slate-50/80 transition-colors">
-                  <td className="px-4 py-3">
-                    <div className="font-semibold text-slate-900">{b.deviceName}</div>
-                    <div className="text-[10px] font-mono text-slate-500">{b.deviceCode}</div>
+                <tr key={b.id} className="hover:bg-[#FAFAFB] transition-colors duration-150">
+                  <td className="px-6 py-4">
+                    <Link
+                      href={`/device/${encodeURIComponent(b.deviceCode)}`}
+                      className="font-bold text-[#111111] hover:text-[#F97316] cursor-pointer block transition-colors"
+                    >
+                      {b.deviceName}
+                    </Link>
+                    <span className="text-[11px] font-mono text-[#71717A]">{b.deviceCode}</span>
                   </td>
-                  <td className="px-4 py-3 font-mono text-[11px] text-slate-600">
+                  <td className="px-6 py-4 font-mono text-[#52525B]">
                     {new Date(b.borrowDate).toLocaleDateString("vi-VN")}
                   </td>
-                  <td className="px-4 py-3 font-mono text-[11px]">
+                  <td className="px-6 py-4 font-mono">
                     {b.expectedReturnDate ? (
-                      <span className={b.isOverdue ? "text-rose-600 font-bold" : "text-slate-700"}>
+                      <span className={b.isOverdue ? "text-[#DC2626] font-bold" : "text-[#111111]"}>
                         {new Date(b.expectedReturnDate).toLocaleDateString("vi-VN")}
                       </span>
                     ) : (
-                      <span className="text-slate-400">Không thời hạn</span>
+                      <span className="text-[#A1A1AA]">—</span>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-slate-600 max-w-xs truncate">
-                    {b.purpose || "Công tác"}
-                  </td>
-                  <td className="px-4 py-3">
-                    {b.status === "Returned" ? (
-                      <span className="inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded text-[10px] font-semibold">
-                        <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                        Đã trả
-                      </span>
-                    ) : b.isOverdue ? (
-                      <span className="inline-flex items-center gap-1 bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 rounded text-[10px] font-semibold">
-                        <AlertCircle className="w-3 h-3 text-rose-600" />
-                        Quá hạn
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 bg-blue-50 text-blue-700 border border-blue-200 px-2 py-0.5 rounded text-[10px] font-semibold">
-                        <Clock className="w-3 h-3 text-blue-600" />
-                        Đang mượn
-                      </span>
+                  <td className="px-6 py-4 text-[#52525B] max-w-xs">
+                    <div className="truncate">{b.purpose || "Công tác"}</div>
+                    {b.status === "Rejected" && b.rejectionReason && (
+                      <div className="text-[11px] text-[#DC2626] mt-0.5 font-medium">
+                        Lý do: {b.rejectionReason}
+                      </div>
                     )}
+                    {b.approvedBy && b.status !== "Pending" && (
+                      <div className="text-[11px] text-[#A1A1AA] mt-0.5">
+                        Xử lý bởi: {b.approvedBy}
+                      </div>
+                    )}
+                  </td>
+                  <td className="px-6 py-4">
+                    <StatusBadge b={b} />
                   </td>
                 </tr>
               ))}

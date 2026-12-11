@@ -7,12 +7,12 @@
              xmlns:shared="using:DeskPilot.Shared"
              xmlns:conv="using:DeskPilot.Admin.Avalonia.Converters"
              xmlns:ctrl="using:DeskPilot.Admin.Avalonia.Views.Dashboard.Controls"
-             mc:Ignorable="d" d:DesignWidth="1120" d:DesignHeight="820"
+             mc:Ignorable="d" d:DesignWidth="1160" d:DesignHeight="860"
              x:Class="DeskPilot.Admin.Avalonia.Views.DashboardView"
              x:DataType="vm:DashboardViewModel">
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Spacing="18" Margin="0,0,4,16">
+        <StackPanel Spacing="16" Margin="0,0,4,18">
 
             <!-- ============================================================ -->
             <!-- 1. PAGE HEADER                                               -->
@@ -24,116 +24,186 @@
                                Classes="pageSubtitle"/>
                 </StackPanel>
 
-                <StackPanel DockPanel.Dock="Right" HorizontalAlignment="Right" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <StackPanel DockPanel.Dock="Right" HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                     <Border Background="{StaticResource BrandTint}" BorderBrush="{StaticResource BrandTintBorder}"
-                            BorderThickness="1" CornerRadius="10" Padding="12,6">
+                            BorderThickness="1" CornerRadius="9" Padding="11,6">
                         <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
                             <Ellipse Width="6" Height="6" Fill="{StaticResource BrandPrimary}" VerticalAlignment="Center"/>
                             <TextBlock Text="{Binding SelectedDepartment, StringFormat='{}Phòng ban: {0}'}"
                                        Foreground="{StaticResource BrandPrimary}" FontWeight="SemiBold" FontSize="12"/>
                         </StackPanel>
                     </Border>
-                    <Button Classes="btnGhost" Content="↻ Làm mới" Click="BtnRefreshOverview_Click" Padding="12,7"/>
+                    <Button Classes="pillFilterBtn" Content="↻ Làm mới" Click="BtnRefreshOverview_Click" Padding="12,7" FontSize="12"/>
+                    <Button Classes="btnPrimary" Content="Xuất báo cáo" Click="BtnExportReport_Click" Padding="14,7" FontSize="12"/>
                 </StackPanel>
             </DockPanel>
 
             <!-- ============================================================ -->
             <!-- 2. ROW 1: 4 SYMMETRICAL KPI CARDS                            -->
             <!-- ============================================================ -->
-            <Grid ColumnDefinitions="*,*,*,*">
+            <Grid ColumnDefinitions="*,14,*,14,*,14,*">
+
                 <!-- KPI 1: Máy trạm -->
-                <Border Grid.Column="0" Classes="kpiCard" Margin="0,0,12,0">
-                    <DockPanel LastChildFill="True">
-                        <Border DockPanel.Dock="Left" Width="46" Height="46" CornerRadius="12" Background="{StaticResource BrandTint}" Margin="0,0,14,0">
-                            <PathIcon Data="M21 2H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h7l-2 3v1h8v-1l-2-3h7c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 12H3V4h18v10z"
-                                      Foreground="{StaticResource BrandPrimary}" Width="19" Height="19" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="Máy trạm" Classes="kpiLabel"/>
-                            <TextBlock Text="{Binding TotalMachinesCount}" Classes="kpiValue" Margin="0,1,0,0"/>
-                            <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,3,0,0">
-                                <TextBlock Text="{Binding OnlineCount, StringFormat='{}{0} Online'}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource SuccessPrimary}"/>
-                                <TextBlock Text="•" FontSize="11" Foreground="{StaticResource BorderStrong}"/>
-                                <TextBlock Text="{Binding OfflineCount, StringFormat='{}{0} Offline'}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource DangerPrimary}"/>
+                <Border Grid.Column="0" Classes="kpiCard">
+                    <StackPanel Spacing="0">
+                        <DockPanel LastChildFill="False">
+                            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
+                                <Border Classes="iconBadge">
+                                    <PathIcon Data="M21 2H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h7l-2 3v1h8v-1l-2-3h7c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 12H3V4h18v10z"
+                                              Foreground="{StaticResource BrandPrimary}" Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <TextBlock Text="Máy trạm" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource InkPrimary}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </DockPanel>
+
+                        <TextBlock Text="{Binding TotalMachinesCount}" Classes="kpiBigValue" Margin="0,12,0,9"/>
+
+                        <ctrl:SegmentedProgressBarControl Height="6"
+                                                          Value1="{Binding OnlineCount}"
+                                                          Value2="{Binding OfflineCount}"
+                                                          Brush1="#2563EB"
+                                                          Brush2="#FB8B5A"
+                                                          Margin="0,0,0,11"/>
+
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                <Border Width="7" Height="7" CornerRadius="2" Background="#2563EB" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding OnlineCount, StringFormat='{}{0} Online'}" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource SuccessPrimary}"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                <Border Width="7" Height="7" CornerRadius="2" Background="#FB8B5A" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding OfflineCount, StringFormat='{}{0} Offline'}" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource DangerPrimary}"/>
                             </StackPanel>
                         </StackPanel>
-                    </DockPanel>
+                    </StackPanel>
                 </Border>
 
-                <!-- KPI 2: Ticket chờ xử lý -->
-                <Border Grid.Column="1" Classes="kpiCard" Margin="0,0,12,0">
-                    <DockPanel LastChildFill="True">
-                        <Border DockPanel.Dock="Left" Width="46" Height="46" CornerRadius="12" Background="{StaticResource WarningTint}" Margin="0,0,14,0">
-                            <PathIcon Data="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"
-                                      Foreground="{StaticResource WarningPrimary}" Width="19" Height="19" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="Phiếu sự cố" Classes="kpiLabel"/>
-                            <TextBlock Text="{Binding Tickets.Count}" Classes="kpiValue" Margin="0,1,0,0"/>
-                            <TextBlock Text="Đang chờ xử lý" FontSize="11" Foreground="{StaticResource WarningPrimary}" FontWeight="SemiBold" Margin="0,3,0,0"/>
+                <!-- KPI 2: Phiếu sự cố -->
+                <Border Grid.Column="2" Classes="kpiCard">
+                    <StackPanel Spacing="0">
+                        <DockPanel LastChildFill="False">
+                            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
+                                <Border Width="30" Height="30" CornerRadius="8" Background="{StaticResource AccentOrangeTint}" BorderBrush="#FED7AA" BorderThickness="1">
+                                    <PathIcon Data="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"
+                                              Foreground="{StaticResource AccentOrange}" Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <TextBlock Text="Phiếu sự cố" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource InkPrimary}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </DockPanel>
+
+                        <TextBlock Text="{Binding Tickets.Count}" Classes="kpiBigValue" Margin="0,12,0,9"/>
+
+                        <ctrl:SegmentedProgressBarControl Height="6"
+                                                          Value1="{Binding Tickets.Count}"
+                                                          Brush1="#F97316"
+                                                          Margin="0,0,0,11"/>
+
+                        <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                            <Border Width="7" Height="7" CornerRadius="2" Background="#F97316" VerticalAlignment="Center"/>
+                            <TextBlock Text="Đang chờ xử lý" FontSize="11.5" Foreground="{StaticResource WarningPrimary}" FontWeight="SemiBold"/>
                         </StackPanel>
-                    </DockPanel>
+                    </StackPanel>
                 </Border>
 
-                <!-- KPI 3: Thiết bị & Mượn trả -->
-                <Border Grid.Column="2" Classes="kpiCard" Margin="0,0,12,0">
-                    <DockPanel LastChildFill="True">
-                        <Border DockPanel.Dock="Left" Width="46" Height="46" CornerRadius="12" Background="{StaticResource SuccessTint}" Margin="0,0,14,0">
-                            <PathIcon Data="M20 18c1.1 0 1.99-.9 1.99-2L22 6c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2H0v2h24v-2h-4zM4 6h16v10H4V6z"
-                                      Foreground="{StaticResource SuccessPrimary}" Width="19" Height="19" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="Thiết bị CNTT" Classes="kpiLabel"/>
-                            <TextBlock Text="{Binding Devices.Count}" Classes="kpiValue" Margin="0,1,0,0"/>
-                            <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,3,0,0">
-                                <TextBlock Text="{Binding BorrowingCount, StringFormat='{}{0} đang mượn'}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource BrandPrimary}"/>
-                                <TextBlock Text="•" FontSize="11" Foreground="{StaticResource BorderStrong}"/>
-                                <TextBlock Text="{Binding OverdueBorrowCount, StringFormat='{}{0} quá hạn'}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource DangerPrimary}"/>
+                <!-- KPI 3: Thiết bị CNTT -->
+                <Border Grid.Column="4" Classes="kpiCard">
+                    <StackPanel Spacing="0">
+                        <DockPanel LastChildFill="False">
+                            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
+                                <Border Width="30" Height="30" CornerRadius="8" Background="{StaticResource AccentMintTint}" BorderBrush="{StaticResource SuccessBorder}" BorderThickness="1">
+                                    <PathIcon Data="M20 18c1.1 0 1.99-.9 1.99-2L22 6c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2H0v2h24v-2h-4zM4 6h16v10H4V6z"
+                                              Foreground="{StaticResource SuccessPrimary}" Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <TextBlock Text="Thiết bị CNTT" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource InkPrimary}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </DockPanel>
+
+                        <TextBlock Text="{Binding Devices.Count}" Classes="kpiBigValue" Margin="0,12,0,9"/>
+
+                        <ctrl:SegmentedProgressBarControl Height="6"
+                                                          Value1="{Binding Devices.Count}"
+                                                          Value2="{Binding BorrowingCount}"
+                                                          Value3="{Binding OverdueBorrowCount}"
+                                                          Brush1="#34D399"
+                                                          Brush2="#2563EB"
+                                                          Brush3="#FB8B5A"
+                                                          Margin="0,0,0,11"/>
+
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                <Border Width="7" Height="7" CornerRadius="2" Background="#2563EB" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding BorrowingCount, StringFormat='{}{0} đang mượn'}" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource BrandPrimary}"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                <Border Width="7" Height="7" CornerRadius="2" Background="#FB8B5A" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding OverdueBorrowCount, StringFormat='{}{0} quá hạn'}" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource DangerPrimary}"/>
                             </StackPanel>
                         </StackPanel>
-                    </DockPanel>
+                    </StackPanel>
                 </Border>
 
-                <!-- KPI 4: Bảo trì & Công cụ -->
-                <Border Grid.Column="3" Classes="kpiCard">
-                    <DockPanel LastChildFill="True">
-                        <Border DockPanel.Dock="Left" Width="46" Height="46" CornerRadius="12" Background="{StaticResource AiTint}" Margin="0,0,14,0">
-                            <PathIcon Data="M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z"
-                                      Foreground="{StaticResource AiPrimary}" Width="19" Height="19" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="Lịch bảo trì" Classes="kpiLabel"/>
-                            <TextBlock Text="{Binding MaintenanceSchedules.Count}" Classes="kpiValue" Margin="0,1,0,0"/>
-                            <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,3,0,0">
-                                <TextBlock Text="Định kỳ" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource AiPrimary}"/>
-                                <TextBlock Text="•" FontSize="11" Foreground="{StaticResource BorderStrong}"/>
-                                <TextBlock Text="{Binding Tools.Count, StringFormat='{}{0} công cụ'}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource InkTertiary}"/>
+                <!-- KPI 4: Lịch bảo trì -->
+                <Border Grid.Column="6" Classes="kpiCard">
+                    <StackPanel Spacing="0">
+                        <DockPanel LastChildFill="False">
+                            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
+                                <Border Width="30" Height="30" CornerRadius="8" Background="{StaticResource AccentPurpleTint}" BorderBrush="{StaticResource AiTintBorder}" BorderThickness="1">
+                                    <PathIcon Data="M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z"
+                                              Foreground="{StaticResource AccentPurple}" Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <TextBlock Text="Lịch bảo trì" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource InkPrimary}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </DockPanel>
+
+                        <TextBlock Text="{Binding MaintenanceSchedules.Count}" Classes="kpiBigValue" Margin="0,12,0,9"/>
+
+                        <ctrl:SegmentedProgressBarControl Height="6"
+                                                          Value1="{Binding MaintenanceSchedules.Count}"
+                                                          Value2="{Binding Tools.Count}"
+                                                          Brush1="#8B5CF6"
+                                                          Brush2="#60A5FA"
+                                                          Margin="0,0,0,11"/>
+
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                <Border Width="7" Height="7" CornerRadius="2" Background="#8B5CF6" VerticalAlignment="Center"/>
+                                <TextBlock Text="Định kỳ" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource AccentPurple}"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                <Border Width="7" Height="7" CornerRadius="2" Background="#60A5FA" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding Tools.Count, StringFormat='{}{0} công cụ'}" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource InkTertiary}"/>
                             </StackPanel>
                         </StackPanel>
-                    </DockPanel>
+                    </StackPanel>
                 </Border>
             </Grid>
 
             <!-- ============================================================ -->
             <!-- 2.5 ANALYTICS CHARTS ROW (LIVE TREND | DONUT | BAR CHART)    -->
             <!-- ============================================================ -->
-            <Grid ColumnDefinitions="1.6*,1*,1.15*">
+            <Grid ColumnDefinitions="1.6*,14,1*,14,1.15*">
 
                 <!-- CHART 1: 7-DAY IT OPERATIONS ACTIVITY TREND -->
-                <Border Grid.Column="0" Classes="card" Padding="18,16" Margin="0,0,12,0" ClipToBounds="True">
+                <Border Grid.Column="0" Classes="modernCard" ClipToBounds="True">
                     <Grid RowDefinitions="Auto,Auto,*">
                         <DockPanel Grid.Row="0" LastChildFill="True">
                             <Border DockPanel.Dock="Right" Background="{StaticResource BrandTint}" BorderBrush="{StaticResource BrandTintBorder}"
-                                    BorderThickness="1" CornerRadius="7" Padding="7,2" VerticalAlignment="Center" Margin="8,0,0,0">
+                                    BorderThickness="1" CornerRadius="7" Padding="8,2.5" VerticalAlignment="Center" Margin="8,0,0,0">
                                 <TextBlock Text="7 NGÀY" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource BrandPrimary}" LetterSpacing="0.5"/>
                             </Border>
-                            <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Xu hướng Hoạt động IT" Classes="sectionTitle" TextTrimming="CharacterEllipsis"/>
-                                <TextBlock Text="Lệnh can thiệp • Phiếu sự cố • Mượn thiết bị theo ngày" FontSize="11" Foreground="{StaticResource InkMuted}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                            <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
+                                <Border Classes="iconBadge">
+                                    <PathIcon Data="M3.5 18.49l6-6.01 4 4L22 6.92l-1.41-1.41-7.09 7.97-4-4L2 16.99z"
+                                              Foreground="{StaticResource BrandPrimary}" Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Xu hướng Hoạt động IT" Classes="sectionTitle" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="Lệnh can thiệp • Phiếu sự cố • Mượn thiết bị theo ngày" FontSize="11" Foreground="{StaticResource InkMuted}" Margin="0,1,0,0" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
                             </StackPanel>
                         </DockPanel>
 
-                        <WrapPanel Grid.Row="1" Orientation="Horizontal" Margin="0,9,0,8">
+                        <WrapPanel Grid.Row="1" Orientation="Horizontal" Margin="0,10,0,8">
                             <Button x:Name="BtnTrendActions" Click="BtnTrendActions_Click"
                                     Padding="9,3.5" Margin="0,0,6,4" CornerRadius="8" Cursor="Hand"
                                     Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1">
@@ -167,11 +237,17 @@
                 </Border>
 
                 <!-- CHART 2: DEVICE STATUS DONUT -->
-                <Border Grid.Column="1" Classes="card" Padding="18,16" Margin="0,0,12,0">
+                <Border Grid.Column="2" Classes="modernCard">
                     <Grid RowDefinitions="Auto,*,Auto">
-                        <StackPanel Grid.Row="0" Margin="0,0,0,6">
-                            <TextBlock Text="Trạng thái Thiết bị" Classes="sectionTitle"/>
-                            <TextBlock Text="Di chuột vào vòng tròn để xem tỷ lệ" FontSize="11" Foreground="{StaticResource InkMuted}" Margin="0,2,0,0"/>
+                        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="9" Margin="0,0,0,6" VerticalAlignment="Center">
+                            <Border Classes="iconBadge">
+                                <PathIcon Data="M11 2v20c-5.07-.5-9-4.79-9-10s3.93-9.5 9-10zm2.03 0v8.99H22c-.47-4.74-4.24-8.52-8.97-8.99zm0 11.01V22c4.74-.47 8.5-4.25 8.97-8.99h-8.97z"
+                                          Foreground="{StaticResource BrandPrimary}" Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Trạng thái Thiết bị" Classes="sectionTitle"/>
+                                <TextBlock Text="Di chuột vào vòng tròn để xem tỷ lệ" FontSize="11" Foreground="{StaticResource InkMuted}" Margin="0,1,0,0"/>
+                            </StackPanel>
                         </StackPanel>
 
                         <ctrl:DonutChartControl Grid.Row="1" x:Name="DeviceStatusDonut" Height="138" HorizontalAlignment="Stretch" VerticalAlignment="Center"/>
@@ -181,10 +257,11 @@
                 </Border>
 
                 <!-- CHART 3: SYSTEM DISTRIBUTION BAR CHART -->
-                <Border Grid.Column="2" Classes="card" Padding="18,16" ClipToBounds="True">
+                <Border Grid.Column="4" Classes="modernCard" ClipToBounds="True">
                     <Grid RowDefinitions="Auto,*">
                         <DockPanel Grid.Row="0" LastChildFill="True" Margin="0,0,0,8">
-                            <Border DockPanel.Dock="Right" Background="{StaticResource SurfaceMutedBg}" CornerRadius="8" Padding="3" VerticalAlignment="Center" Margin="8,0,0,0">
+                            <Border DockPanel.Dock="Right" Background="{StaticResource SurfaceMutedBg}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1"
+                                    CornerRadius="8" Padding="2.5" VerticalAlignment="Center" Margin="8,0,0,0">
                                 <StackPanel Orientation="Horizontal" Spacing="2">
                                     <Button x:Name="BtnBarModeDevices" Content="Thiết bị" Padding="8,3" FontSize="10.5" FontWeight="SemiBold"
                                             CornerRadius="6" Cursor="Hand" BorderThickness="0"
@@ -199,7 +276,7 @@
 
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock x:Name="TxtBarChartTitle" Text="Phân bố Thiết bị" Classes="sectionTitle" TextTrimming="CharacterEllipsis"/>
-                                <TextBlock x:Name="TxtBarChartSub" Text="Số lượng theo danh mục tài sản" FontSize="11" Foreground="{StaticResource InkMuted}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock x:Name="TxtBarChartSub" Text="Số lượng theo danh mục tài sản" FontSize="11" Foreground="{StaticResource InkMuted}" Margin="0,1,0,0" TextTrimming="CharacterEllipsis"/>
                             </StackPanel>
                         </DockPanel>
 
@@ -211,20 +288,20 @@
             <!-- ============================================================ -->
             <!-- 3. ROW 2: SYMMETRICAL BENTO (WORKSTATIONS | TICKETS + LOGS)  -->
             <!-- ============================================================ -->
-            <Grid ColumnDefinitions="*,*">
+            <Grid ColumnDefinitions="*,14,*">
 
                 <!-- LEFT: REAL-TIME WORKSTATIONS -->
-                <Border Grid.Column="0" Classes="card" Padding="20,18" Margin="0,0,8,0" MinHeight="350">
+                <Border Grid.Column="0" Classes="modernCard" MinHeight="350">
                     <Grid RowDefinitions="Auto,*">
-                        <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,14">
+                        <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,12">
                             <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
-                                <Border Width="30" Height="30" CornerRadius="8" Background="{StaticResource BrandTint}">
+                                <Border Classes="iconBadge">
                                     <PathIcon Data="M21 2H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h7l-2 3v1h8v-1l-2-3h7c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 12H3V4h18v10z"
                                               Foreground="{StaticResource BrandPrimary}" Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
                                 <TextBlock Text="Máy trạm thời gian thực" Classes="sectionTitle" VerticalAlignment="Center"/>
                             </StackPanel>
-                            <Border DockPanel.Dock="Right" HorizontalAlignment="Right" Background="{StaticResource SurfaceMutedBg}" CornerRadius="8" Padding="9,3.5">
+                            <Border DockPanel.Dock="Right" HorizontalAlignment="Right" Classes="statusBadgeNeutral">
                                 <TextBlock Text="{Binding FilteredMachines.Count, StringFormat='{}{0} máy'}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource InkSecondary}"/>
                             </Border>
                         </DockPanel>
@@ -245,8 +322,7 @@
                             <ItemsControl ItemsSource="{Binding OverviewMachines}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="dto:MachineStatusDto">
-                                        <Border Background="{StaticResource SurfaceSubtleBg}" BorderBrush="{StaticResource BorderSubtle}"
-                                                BorderThickness="1" CornerRadius="11" Padding="14,11" Margin="0,0,0,9">
+                                        <Border Classes="miniSubCard" Background="{StaticResource SurfaceSubtleBg}" Margin="0,0,0,9">
                                             <StackPanel Spacing="9">
                                                 <DockPanel LastChildFill="False">
                                                     <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
@@ -258,32 +334,32 @@
                                                     <StackPanel DockPanel.Dock="Right" HorizontalAlignment="Right" Orientation="Horizontal" Spacing="5">
                                                         <Button Classes="btnAi" Content="Tiến trình" Padding="9,3.5" FontSize="10.5" CornerRadius="7" Click="BtnOpenTaskManager_Click"/>
                                                         <Button Classes="btnTinted" Content="Biểu đồ" Padding="9,3.5" FontSize="10.5" CornerRadius="7" Click="BtnViewMetricsHistory_Click"/>
-                                                        <Button Classes="btnGhost" Content="Spooler" Padding="9,3.5" FontSize="10.5" CornerRadius="7" Click="BtnRestartSpooler_Click"/>
-                                                        <Button Classes="btnGhost" Content="Dọn rác" Padding="9,3.5" FontSize="10.5" CornerRadius="7" Click="BtnClearTemp_Click"/>
+                                                        <Button Classes="pillFilterBtn" Content="Spooler" Padding="9,3.5" FontSize="10.5" CornerRadius="7" Click="BtnRestartSpooler_Click"/>
+                                                        <Button Classes="pillFilterBtn" Content="Dọn rác" Padding="9,3.5" FontSize="10.5" CornerRadius="7" Click="BtnClearTemp_Click"/>
                                                     </StackPanel>
                                                 </DockPanel>
 
-                                                <Grid ColumnDefinitions="*,*,*">
-                                                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                                                <Grid ColumnDefinitions="*,10,*,10,*">
+                                                    <StackPanel Grid.Column="0">
                                                         <DockPanel LastChildFill="False">
                                                             <TextBlock DockPanel.Dock="Left" Text="CPU" FontSize="10.5" FontWeight="Medium" Foreground="{StaticResource InkTertiary}"/>
                                                             <TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" Text="{Binding CpuUsagePercent, StringFormat='{}{0:0.#}%'}" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource InkPrimary}"/>
                                                         </DockPanel>
-                                                        <ProgressBar Height="5" Minimum="0" Maximum="100" Value="{Binding CpuUsagePercent}" CornerRadius="3" Foreground="#2563EB" Background="#E2E8F0" Margin="0,4,0,0"/>
+                                                        <ProgressBar Height="5" Minimum="0" Maximum="100" Value="{Binding CpuUsagePercent}" CornerRadius="3" Foreground="#2563EB" Background="#E5E7EB" Margin="0,4,0,0"/>
                                                     </StackPanel>
-                                                    <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                                                    <StackPanel Grid.Column="2">
                                                         <DockPanel LastChildFill="False">
                                                             <TextBlock DockPanel.Dock="Left" Text="RAM" FontSize="10.5" FontWeight="Medium" Foreground="{StaticResource InkTertiary}"/>
                                                             <TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" Text="{Binding RamUsagePercent, StringFormat='{}{0:0.#}%'}" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource InkPrimary}"/>
                                                         </DockPanel>
-                                                        <ProgressBar Height="5" Minimum="0" Maximum="100" Value="{Binding RamUsagePercent}" CornerRadius="3" Foreground="#4F46E5" Background="#E2E8F0" Margin="0,4,0,0"/>
+                                                        <ProgressBar Height="5" Minimum="0" Maximum="100" Value="{Binding RamUsagePercent}" CornerRadius="3" Foreground="#8B5CF6" Background="#E5E7EB" Margin="0,4,0,0"/>
                                                     </StackPanel>
-                                                    <StackPanel Grid.Column="2">
+                                                    <StackPanel Grid.Column="4">
                                                         <DockPanel LastChildFill="False">
                                                             <TextBlock DockPanel.Dock="Left" Text="Ổ C" FontSize="10.5" FontWeight="Medium" Foreground="{StaticResource InkTertiary}"/>
                                                             <TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" Text="{Binding DiskUsagePercent, StringFormat='{}{0:0.#}%'}" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource InkPrimary}"/>
                                                         </DockPanel>
-                                                        <ProgressBar Height="5" Minimum="0" Maximum="100" Value="{Binding DiskUsagePercent}" CornerRadius="3" Foreground="#10B981" Background="#E2E8F0" Margin="0,4,0,0"/>
+                                                        <ProgressBar Height="5" Minimum="0" Maximum="100" Value="{Binding DiskUsagePercent}" CornerRadius="3" Foreground="#34D399" Background="#E5E7EB" Margin="0,4,0,0"/>
                                                     </StackPanel>
                                                 </Grid>
                                             </StackPanel>
@@ -296,30 +372,29 @@
                 </Border>
 
                 <!-- RIGHT: STACKED TICKETS + ACTION LOGS -->
-                <Grid Grid.Column="1" RowDefinitions="*,*" Margin="8,0,0,0">
+                <Grid Grid.Column="2" RowDefinitions="*,14,*">
                     <!-- Open Tickets -->
-                    <Border Grid.Row="0" Classes="card" Padding="18,16" Margin="0,0,0,12">
+                    <Border Grid.Row="0" Classes="modernCard">
                         <Grid RowDefinitions="Auto,*">
                             <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,10">
                                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
-                                    <Border Width="28" Height="28" CornerRadius="8" Background="{StaticResource DangerTint}">
+                                    <Border Width="30" Height="30" CornerRadius="8" Background="{StaticResource DangerTint}" BorderBrush="{StaticResource DangerBorder}" BorderThickness="1">
                                         <PathIcon Data="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6z"
                                                   Foreground="{StaticResource DangerPrimary}" Width="13" Height="13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     </Border>
                                     <TextBlock Text="Phiếu hỗ trợ (Tickets)" Classes="sectionTitle" VerticalAlignment="Center"/>
                                 </StackPanel>
-                                <Button DockPanel.Dock="Right" HorizontalAlignment="Right" Classes="btnGhost" Content="Xem tất cả →"
-                                        Padding="10,4" FontSize="11" CornerRadius="7" Click="BtnGoTickets_Click"/>
+                                <Button DockPanel.Dock="Right" HorizontalAlignment="Right" Classes="pillFilterBtn" Content="Xem tất cả →"
+                                        Padding="10,4" FontSize="11" Click="BtnGoTickets_Click"/>
                             </DockPanel>
 
                             <ScrollViewer Grid.Row="1" MaxHeight="130" VerticalScrollBarVisibility="Auto">
                                 <ItemsControl ItemsSource="{Binding OverviewTickets}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate DataType="shared:TicketDto">
-                                            <Border BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,0,0,1" Padding="0,7">
+                                            <Border BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,0,0,1" Padding="0,7.5">
                                                 <DockPanel LastChildFill="True">
-                                                    <Border DockPanel.Dock="Right" Background="{StaticResource WarningTint}" BorderBrush="{StaticResource WarningBorder}" BorderThickness="1"
-                                                            CornerRadius="7" Padding="7,2" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                    <Border DockPanel.Dock="Right" Classes="statusBadgeWarning" Margin="8,0,0,0" VerticalAlignment="Center">
                                                         <TextBlock Text="{Binding Status}" FontSize="10" FontWeight="SemiBold" Foreground="#B45309"/>
                                                     </Border>
                                                     <StackPanel VerticalAlignment="Center">
@@ -336,24 +411,24 @@
                     </Border>
 
                     <!-- Recent Action Logs -->
-                    <Border Grid.Row="1" Classes="card" Padding="18,16">
+                    <Border Grid.Row="2" Classes="modernCard">
                         <Grid RowDefinitions="Auto,*">
                             <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,10">
                                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
-                                    <Border Width="28" Height="28" CornerRadius="8" Background="{StaticResource SurfaceMutedBg}">
+                                    <Border Width="30" Height="30" CornerRadius="8" Background="{StaticResource SurfaceMutedBg}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1">
                                         <PathIcon Data="M8 5v14l11-7z" Foreground="{StaticResource InkSecondary}" Width="12" Height="12" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     </Border>
                                     <TextBlock Text="Nhật ký thao tác gần đây" Classes="sectionTitle" VerticalAlignment="Center"/>
                                 </StackPanel>
-                                <Button DockPanel.Dock="Right" HorizontalAlignment="Right" Classes="btnGhost" Content="Xem tất cả →"
-                                        Padding="10,4" FontSize="11" CornerRadius="7" Click="BtnGoLogs_Click"/>
+                                <Button DockPanel.Dock="Right" HorizontalAlignment="Right" Classes="pillFilterBtn" Content="Xem tất cả →"
+                                        Padding="10,4" FontSize="11" Click="BtnGoLogs_Click"/>
                             </DockPanel>
 
                             <ScrollViewer Grid.Row="1" MaxHeight="130" VerticalScrollBarVisibility="Auto">
                                 <ItemsControl ItemsSource="{Binding OverviewActionLogs}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate DataType="shared:ActionLogDto">
-                                            <Border BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,0,0,1" Padding="0,7">
+                                            <Border BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,0,0,1" Padding="0,7.5">
                                                 <DockPanel LastChildFill="True">
                                                     <TextBlock DockPanel.Dock="Right" Text="{Binding ExecutedAt, StringFormat='{}{0:HH:mm dd/MM}'}"
                                                                FontSize="10.5" Foreground="{StaticResource InkMuted}" Margin="8,0,0,0" VerticalAlignment="Center"/>
@@ -375,30 +450,30 @@
             <!-- ============================================================ -->
             <!-- 4. ROW 3: SYMMETRICAL BENTO (ASSETS/BORROWS | MAINT/TOOLS/CHAT) -->
             <!-- ============================================================ -->
-            <Grid ColumnDefinitions="*,*">
+            <Grid ColumnDefinitions="*,14,*">
 
                 <!-- LEFT: DEVICES + BORROWS -->
-                <Grid Grid.Column="0" RowDefinitions="*,*" Margin="0,0,8,0">
+                <Grid Grid.Column="0" RowDefinitions="*,14,*">
                     <!-- Devices -->
-                    <Border Grid.Row="0" Classes="card" Padding="18,16" Margin="0,0,0,12">
+                    <Border Grid.Row="0" Classes="modernCard">
                         <Grid RowDefinitions="Auto,*">
                             <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,10">
                                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
-                                    <Border Width="28" Height="28" CornerRadius="8" Background="{StaticResource SuccessTint}">
+                                    <Border Width="30" Height="30" CornerRadius="8" Background="{StaticResource AccentMintTint}" BorderBrush="{StaticResource SuccessBorder}" BorderThickness="1">
                                         <PathIcon Data="M21 2H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h7l-2 3v1h8v-1l-2-3h7c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 12H3V4h18v10z"
                                                   Foreground="{StaticResource SuccessPrimary}" Width="13" Height="13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     </Border>
                                     <TextBlock Text="Tài sản Thiết bị" Classes="sectionTitle" VerticalAlignment="Center"/>
                                 </StackPanel>
-                                <Button DockPanel.Dock="Right" HorizontalAlignment="Right" Classes="btnGhost" Content="Quản lý →"
-                                        Padding="10,4" FontSize="11" CornerRadius="7" Click="BtnGoDevices_Click"/>
+                                <Button DockPanel.Dock="Right" HorizontalAlignment="Right" Classes="pillFilterBtn" Content="Quản lý →"
+                                        Padding="10,4" FontSize="11" Click="BtnGoDevices_Click"/>
                             </DockPanel>
 
                             <ScrollViewer Grid.Row="1" MaxHeight="135" VerticalScrollBarVisibility="Auto">
                                 <ItemsControl ItemsSource="{Binding OverviewDevices}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate DataType="dto:DeviceDto">
-                                            <Border BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,0,0,1" Padding="0,7">
+                                            <Border BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,0,0,1" Padding="0,7.5">
                                                 <DockPanel LastChildFill="True">
                                                     <Border DockPanel.Dock="Right" CornerRadius="7" Padding="8,2.5" Margin="8,0,0,0" BorderThickness="1"
                                                             Background="{Binding Status, Converter={x:Static conv:StatusBrushConverter.Background}}"
@@ -421,25 +496,25 @@
                     </Border>
 
                     <!-- Device Borrows -->
-                    <Border Grid.Row="1" Classes="card" Padding="18,16">
+                    <Border Grid.Row="2" Classes="modernCard">
                         <Grid RowDefinitions="Auto,*">
                             <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,10">
                                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
-                                    <Border Width="28" Height="28" CornerRadius="8" Background="{StaticResource BrandTint}">
+                                    <Border Classes="iconBadge">
                                         <PathIcon Data="M20 18c1.1 0 1.99-.9 1.99-2L22 6c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2H0v2h24v-2h-4zM4 6h16v10H4V6z"
                                                   Foreground="{StaticResource BrandPrimary}" Width="13" Height="13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     </Border>
                                     <TextBlock Text="Mượn Trả Thiết Bị" Classes="sectionTitle" VerticalAlignment="Center"/>
                                 </StackPanel>
-                                <Button DockPanel.Dock="Right" HorizontalAlignment="Right" Classes="btnGhost" Content="Quản lý →"
-                                        Padding="10,4" FontSize="11" CornerRadius="7" Click="BtnGoBorrows_Click"/>
+                                <Button DockPanel.Dock="Right" HorizontalAlignment="Right" Classes="pillFilterBtn" Content="Quản lý →"
+                                        Padding="10,4" FontSize="11" Click="BtnGoBorrows_Click"/>
                             </DockPanel>
 
                             <ScrollViewer Grid.Row="1" MaxHeight="135" VerticalScrollBarVisibility="Auto">
                                 <ItemsControl ItemsSource="{Binding OverviewDeviceBorrows}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate DataType="dto:DeviceBorrowRecordDto">
-                                            <Border BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,0,0,1" Padding="0,7">
+                                            <Border BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,0,0,1" Padding="0,7.5">
                                                 <DockPanel LastChildFill="True">
                                                     <Border DockPanel.Dock="Right" CornerRadius="7" Padding="8,2.5" Margin="8,0,0,0" BorderThickness="1"
                                                             Background="{Binding DisplayStatus, Converter={x:Static conv:StatusBrushConverter.Background}}"
@@ -463,27 +538,27 @@
                 </Grid>
 
                 <!-- RIGHT: MAINTENANCE + (TOOLS | CHAT) -->
-                <Grid Grid.Column="1" RowDefinitions="*,*" Margin="8,0,0,0">
+                <Grid Grid.Column="2" RowDefinitions="*,14,*">
                     <!-- Maintenance -->
-                    <Border Grid.Row="0" Classes="card" Padding="18,16" Margin="0,0,0,12">
+                    <Border Grid.Row="0" Classes="modernCard">
                         <Grid RowDefinitions="Auto,*">
                             <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,10">
                                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
-                                    <Border Width="28" Height="28" CornerRadius="8" Background="{StaticResource AiTint}">
+                                    <Border Width="30" Height="30" CornerRadius="8" Background="{StaticResource AccentPurpleTint}" BorderBrush="{StaticResource AiTintBorder}" BorderThickness="1">
                                         <PathIcon Data="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10z"
-                                                  Foreground="{StaticResource AiPrimary}" Width="13" Height="13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                  Foreground="{StaticResource AccentPurple}" Width="13" Height="13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     </Border>
                                     <TextBlock Text="Kế hoạch Bảo trì" Classes="sectionTitle" VerticalAlignment="Center"/>
                                 </StackPanel>
-                                <Button DockPanel.Dock="Right" HorizontalAlignment="Right" Classes="btnGhost" Content="Quản lý →"
-                                        Padding="10,4" FontSize="11" CornerRadius="7" Click="BtnGoMaintenance_Click"/>
+                                <Button DockPanel.Dock="Right" HorizontalAlignment="Right" Classes="pillFilterBtn" Content="Quản lý →"
+                                        Padding="10,4" FontSize="11" Click="BtnGoMaintenance_Click"/>
                             </DockPanel>
 
                             <ScrollViewer Grid.Row="1" MaxHeight="135" VerticalScrollBarVisibility="Auto">
                                 <ItemsControl ItemsSource="{Binding OverviewMaintenanceSchedules}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate DataType="dto:MaintenanceScheduleDto">
-                                            <Border BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,0,0,1" Padding="0,7">
+                                            <Border BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,0,0,1" Padding="0,7.5">
                                                 <DockPanel LastChildFill="True">
                                                     <Border DockPanel.Dock="Right" CornerRadius="7" Padding="8,2.5" Margin="8,0,0,0" BorderThickness="1"
                                                             Background="{Binding Status, Converter={x:Static conv:StatusBrushConverter.Background}}"
@@ -506,24 +581,24 @@
                     </Border>
 
                     <!-- Split Bottom: Tools | Chat -->
-                    <Grid Grid.Row="1" ColumnDefinitions="*,*">
+                    <Grid Grid.Row="2" ColumnDefinitions="*,12,*">
                         <!-- Tools -->
-                        <Border Grid.Column="0" Classes="card" Padding="16,14" Margin="0,0,6,0">
+                        <Border Grid.Column="0" Classes="modernCard" Padding="16,14">
                             <Grid RowDefinitions="Auto,*">
                                 <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,8">
                                     <TextBlock DockPanel.Dock="Left" Text="Công cụ IT" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource InkPrimary}" VerticalAlignment="Center"/>
-                                    <Button DockPanel.Dock="Right" HorizontalAlignment="Right" Classes="btnGhost" Content="Mở →"
-                                            Padding="8,3" FontSize="10.5" CornerRadius="7" Click="BtnGoTools_Click"/>
+                                    <Button DockPanel.Dock="Right" HorizontalAlignment="Right" Classes="pillFilterBtn" Content="Mở →"
+                                            Padding="8,3" FontSize="10.5" Click="BtnGoTools_Click"/>
                                 </DockPanel>
 
                                 <ScrollViewer Grid.Row="1" MaxHeight="135" VerticalScrollBarVisibility="Auto">
                                     <ItemsControl ItemsSource="{Binding OverviewTools}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate DataType="dto:ToolDto">
-                                                <Border BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,0,0,1" Padding="0,6">
+                                                <Border BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,0,0,1" Padding="0,6.5">
                                                     <StackPanel>
                                                         <TextBlock Text="{Binding Name}" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource InkPrimary}" TextTrimming="CharacterEllipsis"/>
-                                                        <TextBlock Text="{Binding Code}" FontSize="10" Foreground="{StaticResource AiPrimary}" FontFamily="{StaticResource MonoFontFamily}" Margin="0,1,0,0"/>
+                                                        <TextBlock Text="{Binding Code}" FontSize="10" Foreground="{StaticResource AccentPurple}" FontFamily="{StaticResource MonoFontFamily}" Margin="0,1,0,0"/>
                                                     </StackPanel>
                                                 </Border>
                                             </DataTemplate>
@@ -534,19 +609,19 @@
                         </Border>
 
                         <!-- Recent Chat -->
-                        <Border Grid.Column="1" Classes="card" Padding="16,14" Margin="6,0,0,0">
+                        <Border Grid.Column="2" Classes="modernCard" Padding="16,14">
                             <Grid RowDefinitions="Auto,*">
                                 <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,8">
                                     <TextBlock DockPanel.Dock="Left" Text="Trò chuyện" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource InkPrimary}" VerticalAlignment="Center"/>
-                                    <Button DockPanel.Dock="Right" HorizontalAlignment="Right" Classes="btnGhost" Content="Mở →"
-                                            Padding="8,3" FontSize="10.5" CornerRadius="7" Click="BtnGoChat_Click"/>
+                                    <Button DockPanel.Dock="Right" HorizontalAlignment="Right" Classes="pillFilterBtn" Content="Mở →"
+                                            Padding="8,3" FontSize="10.5" Click="BtnGoChat_Click"/>
                                 </DockPanel>
 
                                 <ScrollViewer Grid.Row="1" MaxHeight="135" VerticalScrollBarVisibility="Auto">
                                     <ItemsControl ItemsSource="{Binding OverviewChatConversations}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate DataType="dto:ChatConversationDto">
-                                                <Border BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,0,0,1" Padding="0,6">
+                                                <Border BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,0,0,1" Padding="0,6.5">
                                                     <DockPanel LastChildFill="True">
                                                         <Border DockPanel.Dock="Right" Background="{StaticResource DangerPrimary}" CornerRadius="8" Padding="6,1"
                                                                 IsVisible="{Binding UnreadCount}" Margin="4,0,0,0" VerticalAlignment="Center">

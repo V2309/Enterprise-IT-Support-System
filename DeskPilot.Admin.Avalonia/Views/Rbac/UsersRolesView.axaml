@@ -1,0 +1,138 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DeskPilot.Admin.Avalonia.ViewModels"
+             xmlns:dto="using:DeskPilot.Shared.DTO"
+             x:Class="DeskPilot.Admin.Avalonia.Views.UsersRolesView"
+             x:DataType="vm:DashboardViewModel">
+
+    <Grid RowDefinitions="Auto,Auto,*">
+        <!-- HEADER -->
+        <DockPanel Grid.Row="0" LastChildFill="True" Margin="0,0,0,16">
+            <StackPanel DockPanel.Dock="Left" Spacing="3">
+                <TextBlock Text="Tài khoản &amp; Phân quyền (RBAC)" FontSize="22" FontWeight="Bold"
+                           Foreground="{StaticResource InkPrimary}"/>
+                <TextBlock Text="Quản lý người dùng IT, tạo vai trò tùy chỉnh và cấu hình quyền chi tiết theo thời gian thực."
+                           FontSize="12.5" Foreground="{StaticResource InkTertiary}"/>
+            </StackPanel>
+
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" HorizontalAlignment="Right">
+                <Button Classes="btnGhost" Content="Làm mới" Click="BtnRefresh_Click"/>
+                <Button x:Name="BtnAddUser" Classes="btnPrimary" Content="+ Thêm tài khoản"
+                        IsVisible="{Binding CanManageUsers}" Click="BtnAddUser_Click"/>
+                <Button x:Name="BtnAddRole" Classes="btnPrimary" Content="+ Tạo vai trò mới"
+                        IsVisible="False" Click="BtnAddRole_Click"/>
+            </StackPanel>
+        </DockPanel>
+
+        <!-- SUB-TAB SWITCHER -->
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" Margin="0,0,0,14">
+            <Button x:Name="TabUsersBtn" Classes="btnPrimary" Content="Tài khoản người dùng" Click="TabUsers_Click"/>
+            <Button x:Name="TabRolesBtn" Classes="btnGhost" Content="Vai trò &amp; Quyền động" Click="TabRoles_Click"/>
+        </StackPanel>
+
+        <!-- CONTENT AREA -->
+        <Grid Grid.Row="2">
+            <!-- PANEL 1: USERS LIST -->
+            <Border x:Name="UsersPanel" Classes="card" Padding="0">
+                <Grid RowDefinitions="Auto,*">
+                    <Border Grid.Row="0" Background="{StaticResource SurfaceSubtleBg}"
+                            BorderBrush="{StaticResource BorderSubtle}" BorderThickness="0,0,0,1"
+                            Padding="16,11" CornerRadius="12,12,0,0">
+                        <Grid ColumnDefinitions="1.0*,1.3*,1.3*,1.3*,1.2*,0.7*,130">
+                            <TextBlock Grid.Column="0" Text="TÊN ĐĂNG NHẬP" FontSize="11" FontWeight="Bold" Foreground="{StaticResource InkMuted}"/>
+                            <TextBlock Grid.Column="1" Text="HỌ TÊN" FontSize="11" FontWeight="Bold" Foreground="{StaticResource InkMuted}"/>
+                            <TextBlock Grid.Column="2" Text="EMAIL" FontSize="11" FontWeight="Bold" Foreground="{StaticResource InkMuted}"/>
+                            <TextBlock Grid.Column="3" Text="VAI TRÒ" FontSize="11" FontWeight="Bold" Foreground="{StaticResource InkMuted}"/>
+                            <TextBlock Grid.Column="4" Text="CHUYÊN MÔN" FontSize="11" FontWeight="Bold" Foreground="{StaticResource InkMuted}"/>
+                            <TextBlock Grid.Column="5" Text="TRẠNG THÁI" FontSize="11" FontWeight="Bold" Foreground="{StaticResource InkMuted}"/>
+                            <TextBlock Grid.Column="6" Text="THAO TÁC" FontSize="11" FontWeight="Bold" Foreground="{StaticResource InkMuted}" HorizontalAlignment="Right"/>
+                        </Grid>
+                    </Border>
+
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding RbacUsers}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="dto:UserDto">
+                                    <Border BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,0,0,1" Padding="16,12">
+                                        <Grid ColumnDefinitions="1.0*,1.3*,1.3*,1.3*,1.2*,0.7*,130" VerticalAlignment="Center">
+                                            <TextBlock Grid.Column="0" Text="{Binding Username}" FontWeight="SemiBold"
+                                                       Foreground="{StaticResource InkPrimary}" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding FullName}"
+                                                       Foreground="{StaticResource InkSecondary}" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding Email}"
+                                                       Foreground="{StaticResource InkTertiary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Grid.Column="3" Text="{Binding RolesDisplay}" FontWeight="Medium"
+                                                       Foreground="{StaticResource BrandPrimary}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                            <TextBlock Grid.Column="4" Text="{Binding SpecialtiesDisplay}" FontSize="12"
+                                                       Foreground="{StaticResource InkSecondary}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                            <Border Grid.Column="5" Background="#EFF6FF" CornerRadius="6" Padding="8,3"
+                                                    HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding StatusDisplay}" FontSize="11" FontWeight="SemiBold" Foreground="#2563EB"/>
+                                            </Border>
+                                            <StackPanel Grid.Column="6" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                                                <Button Classes="btnGhost" Content="Sửa" Padding="10,5" FontSize="12"
+                                                        Tag="{Binding}" Click="BtnEditUser_Click"/>
+                                                <Button Classes="btnGhost" Content="Xóa" Padding="10,5" FontSize="12"
+                                                        Foreground="#DC2626" Tag="{Binding}" Click="BtnDeleteUser_Click"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+
+            <!-- PANEL 2: ROLES LIST -->
+            <Border x:Name="RolesPanel" Classes="card" Padding="0" IsVisible="False">
+                <Grid RowDefinitions="Auto,*">
+                    <Border Grid.Row="0" Background="{StaticResource SurfaceSubtleBg}"
+                            BorderBrush="{StaticResource BorderSubtle}" BorderThickness="0,0,0,1"
+                            Padding="16,11" CornerRadius="12,12,0,0">
+                        <Grid ColumnDefinitions="1.2*,2.2*,0.9*,0.9*,0.8*,170">
+                            <TextBlock Grid.Column="0" Text="TÊN VAI TRÒ" FontSize="11" FontWeight="Bold" Foreground="{StaticResource InkMuted}"/>
+                            <TextBlock Grid.Column="1" Text="MÔ TẢ" FontSize="11" FontWeight="Bold" Foreground="{StaticResource InkMuted}"/>
+                            <TextBlock Grid.Column="2" Text="LOẠI" FontSize="11" FontWeight="Bold" Foreground="{StaticResource InkMuted}"/>
+                            <TextBlock Grid.Column="3" Text="SỐ QUYỀN" FontSize="11" FontWeight="Bold" Foreground="{StaticResource InkMuted}"/>
+                            <TextBlock Grid.Column="4" Text="SỐ USER" FontSize="11" FontWeight="Bold" Foreground="{StaticResource InkMuted}"/>
+                            <TextBlock Grid.Column="5" Text="THAO TÁC" FontSize="11" FontWeight="Bold" Foreground="{StaticResource InkMuted}" HorizontalAlignment="Right"/>
+                        </Grid>
+                    </Border>
+
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding RbacRoles}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="dto:RoleDto">
+                                    <Border BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,0,0,1" Padding="16,12">
+                                        <Grid ColumnDefinitions="1.2*,2.2*,0.9*,0.9*,0.8*,170" VerticalAlignment="Center">
+                                            <TextBlock Grid.Column="0" Text="{Binding Name}" FontWeight="SemiBold"
+                                                       Foreground="{StaticResource InkPrimary}" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding Description}"
+                                                       Foreground="{StaticResource InkTertiary}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                            <Border Grid.Column="2" Background="#F1F5F9" CornerRadius="6" Padding="8,3"
+                                                    HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding TypeDisplay}" FontSize="11" FontWeight="SemiBold" Foreground="#475569"/>
+                                            </Border>
+                                            <TextBlock Grid.Column="3" Text="{Binding PermissionsCountDisplay}" FontWeight="Medium"
+                                                       Foreground="{StaticResource BrandPrimary}" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="4" Text="{Binding UserCount}"
+                                                       Foreground="{StaticResource InkSecondary}" VerticalAlignment="Center"/>
+                                            <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                                                <Button Classes="btnGhost" Content="Sửa quyền" Padding="10,5" FontSize="12"
+                                                        Tag="{Binding}" Click="BtnEditRole_Click"/>
+                                                <Button Classes="btnGhost" Content="Xóa" Padding="10,5" FontSize="12"
+                                                        Foreground="#DC2626" IsEnabled="{Binding !IsSystem}"
+                                                        Tag="{Binding}" Click="BtnDeleteRole_Click"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -6,99 +6,251 @@
              xmlns:shared="using:DeskPilot.Shared"
              xmlns:h="using:DeskPilot.Admin.Avalonia.Helpers"
              xmlns:common="using:DeskPilot.Admin.Avalonia.Views.Common"
-             mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="700"
+             mc:Ignorable="d" d:DesignWidth="1180" d:DesignHeight="720"
              x:Class="DeskPilot.Admin.Avalonia.Views.TicketsView"
              x:DataType="vm:DashboardViewModel">
 
     <Grid RowDefinitions="Auto,*">
         <!-- 1. Page Header -->
-        <DockPanel Grid.Row="0" Margin="0,0,0,18" LastChildFill="False">
+        <DockPanel Grid.Row="0" Margin="0,0,0,16" LastChildFill="False">
             <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
-                <TextBlock Text="Phiếu Hỗ Trợ (Service Tickets)" Classes="pageTitle"/>
-                <TextBlock Text="Theo dõi và xử lý sự cố từ người dùng thời gian thực" Classes="pageSubtitle"/>
+                <TextBlock Text="Phiếu Hỗ Trợ (Service Tickets &amp; SLA)" Classes="pageTitle"/>
+                <TextBlock Text="Tự động phân loại Hybrid (Rule + AI), phân công theo chuyên môn/tải và giám sát hạn SLA theo thời gian thực" Classes="pageSubtitle"/>
             </StackPanel>
 
-            <Border DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center"
-                    Background="{StaticResource WarningTint}" BorderBrush="{StaticResource WarningBorder}" BorderThickness="1"
-                    CornerRadius="10" Padding="13,7">
-                <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
-                    <Ellipse Width="7" Height="7" Fill="{StaticResource WarningPrimary}" VerticalAlignment="Center"/>
-                    <TextBlock Text="{Binding Tickets.Count, StringFormat='{}Chờ xử lý: {0}'}"
-                               Foreground="#92400E" FontWeight="SemiBold" FontSize="12"/>
-                </StackPanel>
-            </Border>
-        </DockPanel>
-
-        <!-- 2. Tickets Table Card -->
-        <Border Grid.Row="1" Classes="tableCard">
-            <Grid RowDefinitions="42,*,Auto">
-                <!-- Table Header -->
-                <Border Grid.Row="0" Classes="tableHeader">
-                    <Grid ColumnDefinitions="38,165,145,160,*,120,120" VerticalAlignment="Center">
-                        <CheckBox Grid.Column="0" Classes="gridCheck" Click="ChkSelectAll_Click" ToolTip.Tip="Chọn tất cả trang này"/>
-                        <TextBlock Grid.Column="1" Text="THỜI GIAN GỬI" Classes="tableHeaderText"/>
-                        <TextBlock Grid.Column="2" Text="MÁY TRẠM" Classes="tableHeaderText"/>
-                        <TextBlock Grid.Column="3" Text="NGƯỜI DÙNG" Classes="tableHeaderText"/>
-                        <TextBlock Grid.Column="4" Text="MÔ TẢ SỰ CỐ" Classes="tableHeaderText"/>
-                        <TextBlock Grid.Column="5" Text="TRẠNG THÁI" Classes="tableHeaderText"/>
-                        <TextBlock Grid.Column="6" Text="THAO TÁC" Classes="tableHeaderText" HorizontalAlignment="Right"/>
-                    </Grid>
-                </Border>
-
-                <!-- Empty State -->
-                <Border Grid.Row="1" Padding="48" VerticalAlignment="Center" HorizontalAlignment="Center"
-                        IsVisible="{Binding !Tickets.Count}">
-                    <StackPanel HorizontalAlignment="Center" Spacing="12">
-                        <Border Width="56" Height="56" CornerRadius="16" Background="{StaticResource SuccessTint}" HorizontalAlignment="Center">
-                            <PathIcon Data="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"
-                                      Foreground="{StaticResource SuccessPrimary}" Width="24" Height="24" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <TextBlock Text="Không có phiếu chờ xử lý" FontSize="16" FontWeight="Bold" Foreground="{StaticResource InkPrimary}" TextAlignment="Center"/>
-                        <TextBlock Text="Hiện không có sự cố nào từ người dùng. Tất cả máy trạm đang hoạt động bình thường."
-                                   FontSize="12.5" Foreground="{StaticResource InkTertiary}" TextAlignment="Center" MaxWidth="420" TextWrapping="Wrap"/>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <!-- SLA Breached Badge -->
+                <Border Background="#FEE2E2" BorderBrush="#FECACA" BorderThickness="1"
+                        CornerRadius="10" Padding="12,6.5" IsVisible="{Binding HasSlaBreached}">
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <Ellipse Width="7" Height="7" Fill="#DC2626" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding SlaBreachedCount, StringFormat='{}Quá hạn SLA: {0}'}"
+                                   Foreground="#B91C1C" FontWeight="Bold" FontSize="12"/>
                     </StackPanel>
                 </Border>
 
-                <!-- Rows -->
-                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                              IsVisible="{Binding Tickets.Count}">
-                    <ItemsControl ItemsSource="{Binding TicketsPager.PagedItems}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate DataType="h:TicketRow">
-                                <Border Classes="tableRow">
-                                    <Grid ColumnDefinitions="38,165,145,160,*,120,120" VerticalAlignment="Center">
-                                        <CheckBox Grid.Column="0" Classes="gridCheck" IsChecked="{Binding IsSelected, Mode=TwoWay}"/>
+                <!-- CSAT Summary Badge -->
+                <Border Background="#FFFBEB" BorderBrush="#FDE68A" BorderThickness="1"
+                        CornerRadius="10" Padding="12,6.5" ToolTip.Tip="{Binding CsatBreakdownDisplay}">
+                    <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding CsatAverageDisplay}" Foreground="#B45309" FontWeight="Bold" FontSize="12" VerticalAlignment="Center"/>
+                        <TextBlock Text="•" Foreground="#D97706" FontSize="11" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding CsatRatedCount, StringFormat='{}{0} lượt'}" Foreground="#92400E" FontSize="11.5" FontWeight="Medium" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
 
-                                        <TextBlock Grid.Column="1" Text="{Binding Item.CreatedAt, StringFormat='{}{0:HH:mm:ss dd/MM/yyyy}'}"
-                                                   Foreground="{StaticResource InkTertiary}" FontSize="12" VerticalAlignment="Center"/>
+                <!-- Pending Count Badge -->
+                <Border Background="{StaticResource WarningTint}" BorderBrush="{StaticResource WarningBorder}" BorderThickness="1"
+                        CornerRadius="10" Padding="12,6.5">
+                    <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                        <Ellipse Width="7" Height="7" Fill="{StaticResource WarningPrimary}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding Tickets.Count, StringFormat='{}Chờ xử lý: {0}'}"
+                                   Foreground="#92400E" FontWeight="SemiBold" FontSize="12"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </DockPanel>
 
-                                        <TextBlock Grid.Column="2" Text="{Binding Item.MachineName}"
-                                                   FontWeight="SemiBold" FontSize="12.5" Foreground="{StaticResource InkPrimary}" VerticalAlignment="Center"/>
+        <!-- 2. Tab Switcher + Filters + Table Card -->
+        <Grid Grid.Row="1" RowDefinitions="Auto,*">
+            <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,12">
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="8">
+                    <Button x:Name="BtnTabActiveTickets" Classes="btnPrimary" Content="Phiếu chờ xử lý"
+                            Padding="14,6.5" FontSize="12" Click="BtnTabActiveTickets_Click"/>
+                    <Button x:Name="BtnTabCsatRatings" Classes="btnGhost"
+                            Content="{Binding CsatRatedCount, StringFormat='{}★ Đánh giá CSAT ({0})'}"
+                            Padding="14,6.5" FontSize="12" Click="BtnTabCsatRatings_Click"/>
+                </StackPanel>
 
-                                        <TextBlock Grid.Column="3" Text="{Binding Item.UserName}"
-                                                   FontSize="12.5" Foreground="{StaticResource InkSecondary}" VerticalAlignment="Center"/>
+                <!-- Filters -->
+                <StackPanel x:Name="TicketFilterBar" DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <ComboBox x:Name="CmbPriorityFilter" Width="130" SelectedIndex="0" SelectionChanged="Filter_SelectionChanged" ToolTip.Tip="Lọc theo mức ưu tiên">
+                        <ComboBoxItem Content="Tất cả ưu tiên" Tag="All"/>
+                        <ComboBoxItem Content="Khẩn cấp" Tag="Critical"/>
+                        <ComboBoxItem Content="Cao" Tag="High"/>
+                        <ComboBoxItem Content="Trung bình" Tag="Medium"/>
+                        <ComboBoxItem Content="Thấp" Tag="Low"/>
+                    </ComboBox>
+                    <ComboBox x:Name="CmbCategoryFilter" Width="135" SelectedIndex="0" SelectionChanged="Filter_SelectionChanged" ToolTip.Tip="Lọc theo nhóm lỗi">
+                        <ComboBoxItem Content="Tất cả nhóm lỗi" Tag="All"/>
+                        <ComboBoxItem Content="Mạng / VPN" Tag="Network"/>
+                        <ComboBoxItem Content="Máy in" Tag="Printer"/>
+                        <ComboBoxItem Content="Phần cứng" Tag="Hardware"/>
+                        <ComboBoxItem Content="Phần mềm" Tag="Software"/>
+                    </ComboBox>
+                    <ComboBox x:Name="CmbSlaFilter" Width="140" SelectedIndex="0" SelectionChanged="Filter_SelectionChanged" ToolTip.Tip="Lọc theo tình trạng SLA">
+                        <ComboBoxItem Content="Tất cả SLA" Tag="All"/>
+                        <ComboBoxItem Content="Quá hạn SLA" Tag="Breached"/>
+                        <ComboBoxItem Content="Sắp quá hạn" Tag="Warning"/>
+                        <ComboBoxItem Content="Đã leo thang" Tag="Escalated"/>
+                    </ComboBox>
+                </StackPanel>
+            </DockPanel>
 
-                                        <TextBlock Grid.Column="4" Text="{Binding Item.Description}"
-                                                   FontSize="12.5" Foreground="{StaticResource InkSecondary}" TextWrapping="Wrap"
-                                                   Margin="0,0,16,0" VerticalAlignment="Center"/>
+            <!-- 2A. Active Tickets Table Card -->
+            <Border x:Name="PanelActiveTickets" Grid.Row="1" Classes="tableCard">
+                <Grid RowDefinitions="42,*,Auto">
+                    <!-- Table Header -->
+                    <Border Grid.Row="0" Classes="tableHeader">
+                        <Grid ColumnDefinitions="36,135,140,*,145,135,155" VerticalAlignment="Center">
+                            <CheckBox Grid.Column="0" Classes="gridCheck" Click="ChkSelectAll_Click" ToolTip.Tip="Chọn tất cả trang này"/>
+                            <TextBlock Grid.Column="1" Text="MÁY &amp; NGƯỜI GỬI" Classes="tableHeaderText"/>
+                            <TextBlock Grid.Column="2" Text="ƯU TIÊN / NHÓM" Classes="tableHeaderText"/>
+                            <TextBlock Grid.Column="3" Text="MÔ TẢ SỰ CỐ" Classes="tableHeaderText"/>
+                            <TextBlock Grid.Column="4" Text="PHỤ TRÁCH &amp; PHẢN HỒI" Classes="tableHeaderText"/>
+                            <TextBlock Grid.Column="5" Text="HẠN SLA" Classes="tableHeaderText"/>
+                            <TextBlock Grid.Column="6" Text="THAO TÁC" Classes="tableHeaderText" HorizontalAlignment="Right"/>
+                        </Grid>
+                    </Border>
 
-                                        <Border Grid.Column="5" Background="{StaticResource WarningTint}" BorderBrush="{StaticResource WarningBorder}" BorderThickness="1"
-                                                CornerRadius="8" Padding="9,3" HorizontalAlignment="Left" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding Item.Status}" FontSize="11" FontWeight="SemiBold" Foreground="#92400E"/>
-                                        </Border>
+                    <!-- Empty State -->
+                    <Border Grid.Row="1" Padding="48" VerticalAlignment="Center" HorizontalAlignment="Center"
+                            IsVisible="{Binding !FilteredTickets.Count}">
+                        <StackPanel HorizontalAlignment="Center" Spacing="12">
+                            <Border Width="56" Height="56" CornerRadius="16" Background="{StaticResource SuccessTint}" HorizontalAlignment="Center">
+                                <PathIcon Data="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"
+                                          Foreground="{StaticResource SuccessPrimary}" Width="24" Height="24" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <TextBlock Text="Không có phiếu phù hợp" FontSize="16" FontWeight="Bold" Foreground="{StaticResource InkPrimary}" TextAlignment="Center"/>
+                            <TextBlock Text="Hiện không có phiếu chờ xử lý nào khớp bộ lọc. Tất cả máy trạm đang hoạt động ổn định."
+                                       FontSize="12.5" Foreground="{StaticResource InkTertiary}" TextAlignment="Center" MaxWidth="420" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
 
-                                        <Button Grid.Column="6" Classes="btnSuccess" Content="✓ Hoàn tất"
-                                                Padding="12,5.5" FontSize="11.5" CornerRadius="8"
-                                                Click="BtnResolveTicket_Click" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </ScrollViewer>
+                    <!-- Rows -->
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                  IsVisible="{Binding FilteredTickets.Count}">
+                        <ItemsControl ItemsSource="{Binding TicketsPager.PagedItems}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="h:TicketRow">
+                                    <Border Classes="tableRow">
+                                        <Grid ColumnDefinitions="36,135,140,*,145,135,155" VerticalAlignment="Center">
+                                            <CheckBox Grid.Column="0" Classes="gridCheck" IsChecked="{Binding IsSelected, Mode=TwoWay}"/>
 
-                <common:PaginationBar Grid.Row="2" DataContext="{Binding TicketsPager}" BulkActionRequested="BtnBulkResolve_Click"/>
-            </Grid>
-        </Border>
+                                            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center" Margin="0,0,8,0">
+                                                <TextBlock Text="{Binding Item.MachineName}" FontWeight="SemiBold" FontSize="12.5" Foreground="{StaticResource InkPrimary}" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="{Binding Item.UserName}" FontSize="11.5" Foreground="{StaticResource InkSecondary}" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="{Binding Item.CreatedAt, StringFormat='{}{0:HH:mm dd/MM}'}" FontSize="10.5" Foreground="{StaticResource InkMuted}"/>
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Column="2" Spacing="4" VerticalAlignment="Center" Margin="0,0,8,0">
+                                                <Border Background="{Binding Item.PriorityBgColor}" CornerRadius="6" Padding="8,2.5" HorizontalAlignment="Left">
+                                                    <TextBlock Text="{Binding Item.PriorityDisplay}" FontSize="11" FontWeight="Bold" Foreground="{Binding Item.PriorityFgColor}"/>
+                                                </Border>
+                                                <Border Background="#F1F5F9" CornerRadius="6" Padding="7,2" HorizontalAlignment="Left">
+                                                    <TextBlock Text="{Binding Item.CategoryDisplay}" FontSize="10.5" FontWeight="Medium" Foreground="#334155"/>
+                                                </Border>
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Column="3" Spacing="3" Margin="0,0,12,0" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Item.Description}" FontSize="12.5" Foreground="{StaticResource InkPrimary}" TextWrapping="Wrap"/>
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <TextBlock Text="{Binding Item.Id, StringFormat='#{0}'}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource InkMuted}"/>
+                                                    <TextBlock Text="{Binding Item.TriageSource, StringFormat='{}Phân loại: {0}'}" FontSize="11" Foreground="{StaticResource InkMuted}"/>
+                                                    <TextBlock Text="{Binding Item.EscalationDisplay}" IsVisible="{Binding Item.IsEscalated}"
+                                                               FontSize="11" FontWeight="Bold" Foreground="#B91C1C"/>
+                                                </StackPanel>
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Column="4" Spacing="2" VerticalAlignment="Center" Margin="0,0,8,0">
+                                                <TextBlock Text="{Binding Item.AssignedToName, TargetNullValue='Chưa phân công'}"
+                                                           FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource InkPrimary}" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="{Binding Item.FirstResponseDisplay, StringFormat='{}Phản hồi: {0}'}"
+                                                           FontSize="10.5" Foreground="{StaticResource InkTertiary}" TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Column="5" Spacing="3" VerticalAlignment="Center" Margin="0,0,8,0">
+                                                <Border Background="{Binding Item.SlaStatusBgColor}" CornerRadius="6" Padding="8,3" HorizontalAlignment="Left">
+                                                    <TextBlock Text="{Binding Item.SlaStatusDisplay}" FontSize="11" FontWeight="SemiBold" Foreground="{Binding Item.SlaStatusFgColor}"/>
+                                                </Border>
+                                                <TextBlock Text="{Binding Item.SlaDueDisplay, StringFormat='{}Hạn: {0}'}" FontSize="10.5" Foreground="{StaticResource InkMuted}"/>
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Column="6" Orientation="Horizontal" Spacing="5" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                <Button Classes="btnGhost" Content="Gán / SLA" Padding="8,5" FontSize="11" CornerRadius="7"
+                                                        Click="BtnEditTicketTriage_Click"/>
+                                                <Button Classes="btnSuccess" Content="✓ Xong" Padding="10,5" FontSize="11" CornerRadius="7"
+                                                        Click="BtnResolveTicket_Click"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+
+                    <common:PaginationBar Grid.Row="2" DataContext="{Binding TicketsPager}" BulkActionRequested="BtnBulkResolve_Click"/>
+                </Grid>
+            </Border>
+
+            <!-- 2B. CSAT Ratings Table Card -->
+            <Border x:Name="PanelCsatRatings" Grid.Row="1" Classes="tableCard" IsVisible="False">
+                <Grid RowDefinitions="42,*">
+                    <Border Grid.Row="0" Classes="tableHeader">
+                        <Grid ColumnDefinitions="80,140,130,115,95,*,145" VerticalAlignment="Center">
+                            <TextBlock Grid.Column="0" Text="TICKET" Classes="tableHeaderText"/>
+                            <TextBlock Grid.Column="1" Text="MÁY TRẠM" Classes="tableHeaderText"/>
+                            <TextBlock Grid.Column="2" Text="NGƯỜI DÙNG" Classes="tableHeaderText"/>
+                            <TextBlock Grid.Column="3" Text="ĐÁNH GIÁ" Classes="tableHeaderText"/>
+                            <TextBlock Grid.Column="4" Text="ĐỐI TƯỢNG" Classes="tableHeaderText"/>
+                            <TextBlock Grid.Column="5" Text="GÓP Ý &amp; SỰ CỐ" Classes="tableHeaderText"/>
+                            <TextBlock Grid.Column="6" Text="THỜI GIAN" Classes="tableHeaderText" HorizontalAlignment="Right"/>
+                        </Grid>
+                    </Border>
+
+                    <!-- Empty CSAT State -->
+                    <Border Grid.Row="1" Padding="48" VerticalAlignment="Center" HorizontalAlignment="Center"
+                            IsVisible="{Binding !HasCsatRatings}">
+                        <StackPanel HorizontalAlignment="Center" Spacing="10">
+                            <TextBlock Text="Chưa có đánh giá CSAT nào" FontSize="16" FontWeight="Bold" Foreground="{StaticResource InkPrimary}" TextAlignment="Center"/>
+                            <TextBlock Text="Khi IT đóng Ticket, ứng dụng DeskPilot.Client sẽ tự động hiện hộp thoại đánh giá 1–5 sao cho nhân viên."
+                                       FontSize="12.5" Foreground="{StaticResource InkTertiary}" TextAlignment="Center" MaxWidth="440" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                  IsVisible="{Binding HasCsatRatings}">
+                        <ItemsControl ItemsSource="{Binding RecentRatedTickets}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="shared:TicketDto">
+                                    <Border Classes="tableRow">
+                                        <Grid ColumnDefinitions="80,140,130,115,95,*,145" VerticalAlignment="Center">
+                                            <TextBlock Grid.Column="0" Text="{Binding Id, StringFormat='#{0}'}"
+                                                       FontWeight="Bold" FontSize="12.5" Foreground="{StaticResource BrandPrimary}" VerticalAlignment="Center"/>
+
+                                            <TextBlock Grid.Column="1" Text="{Binding MachineName}"
+                                                       FontWeight="SemiBold" FontSize="12.5" Foreground="{StaticResource InkPrimary}" VerticalAlignment="Center"/>
+
+                                            <TextBlock Grid.Column="2" Text="{Binding UserName}"
+                                                       FontSize="12.5" Foreground="{StaticResource InkSecondary}" VerticalAlignment="Center"/>
+
+                                            <TextBlock Grid.Column="3" Text="{Binding RatingStarsDisplay}"
+                                                       FontSize="14" FontWeight="Bold" Foreground="#D97706" VerticalAlignment="Center"/>
+
+                                            <Border Grid.Column="4" Background="{StaticResource BrandTint}" BorderBrush="{StaticResource BrandTintBorder}"
+                                                    BorderThickness="1" CornerRadius="7" Padding="8,2.5" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding SatisfactionTargetDisplay}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource BrandPrimary}"/>
+                                            </Border>
+
+                                            <StackPanel Grid.Column="5" Margin="0,0,12,0" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding SatisfactionComment}"
+                                                           IsVisible="{Binding SatisfactionComment, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                                           FontSize="12.5" FontWeight="Medium" Foreground="{StaticResource InkPrimary}" TextWrapping="Wrap"/>
+                                                <TextBlock Text="{Binding Description}"
+                                                           FontSize="11.5" Foreground="{StaticResource InkTertiary}" TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
+
+                                            <TextBlock Grid.Column="6" Text="{Binding RatedAt, StringFormat='{}{0:HH:mm dd/MM/yyyy}'}"
+                                                       FontSize="11.5" Foreground="{StaticResource InkTertiary}"
+                                                       HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
     </Grid>
 </UserControl>

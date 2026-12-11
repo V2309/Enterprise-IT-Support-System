@@ -86,9 +86,13 @@ namespace DeskPilot.Server.Services
 
         public async Task<List<DeviceDto>> GetAvailableDevicesForBorrowAsync(string? deviceType = null, string? search = null, CancellationToken ct = default)
         {
+            var pendingDeviceIds = _db.DeviceBorrowRecords
+                                      .Where(b => b.Status == BorrowStatus.Pending)
+                                      .Select(b => b.DeviceId);
+
             var query = _db.Devices
                            .AsNoTracking()
-                           .Where(d => d.Status == DeviceStatus.InStock);
+                           .Where(d => d.Status == DeviceStatus.InStock && !pendingDeviceIds.Contains(d.Id));
 
             if (!string.IsNullOrWhiteSpace(deviceType) && deviceType != "Tất cả")
             {
@@ -146,12 +150,14 @@ namespace DeskPilot.Server.Services
                 throw new InvalidOperationException($"Thiết bị '{device.DeviceCode}' hiện không sẵn sàng để mượn (trạng thái: {device.Status}).");
             }
 
-            // Cập nhật trạng thái thiết bị sang Borrowed và gán người mượn
-            device.Status = DeviceStatus.Borrowed;
-            device.Department = request.BorrowerDepartment;
-            device.AssignedTo = request.BorrowerName;
-            device.UpdatedAt = DateTime.UtcNow;
+            var hasPending = await _db.DeviceBorrowRecords.AnyAsync(
+                b => b.DeviceId == request.DeviceId && b.Status == BorrowStatus.Pending, ct);
+            if (hasPending)
+            {
+                throw new InvalidOperationException($"Thiết bị '{device.DeviceCode}' đang có yêu cầu mượn chờ IT duyệt.");
+            }
 
+            // Tạo phiếu ở trạng thái Pending (Chờ duyệt); thiết bị giữ InStock cho tới khi IT duyệt bàn giao
             var record = new DeviceBorrowRecord
             {
                 Id = Guid.NewGuid(),
@@ -163,7 +169,7 @@ namespace DeskPilot.Server.Services
                 MachineId = request.MachineId?.Trim(),
                 BorrowDate = request.BorrowDate.EnsureUtc(),
                 ExpectedReturnDate = request.ExpectedReturnDate.EnsureUtc(),
-                Status = BorrowStatus.Borrowing,
+                Status = BorrowStatus.Pending,
                 Purpose = request.Purpose?.Trim(),
                 InitialCondition = request.InitialCondition?.Trim(),
                 HandledBy = request.HandledBy?.Trim(),
@@ -175,18 +181,22 @@ namespace DeskPilot.Server.Services
             _db.DeviceBorrowRecords.Add(record);
             await _db.SaveChangesAsync(ct);
 
-            // Ghi log kiểm toán
             await _actionLogService.CreateAsync(
-                targetMachine: request.MachineId ?? "N/A",
-                commandName: $"Mượn thiết bị [{device.DeviceCode}] {device.Name} -> {record.BorrowerName} ({record.BorrowerDepartment})",
-                executedBy: request.HandledBy ?? "Self-Service",
+                targetMachine: request.MachineId ?? device.DeviceCode,
+                commandName: $"Yêu cầu mượn thiết bị [{device.DeviceCode}] {device.Name} -> {record.BorrowerName} ({record.BorrowerDepartment}) [Chờ duyệt]",
+                executedBy: request.HandledBy ?? "Web Self-Service",
                 ct: ct);
 
             record.Device = device;
             return MapToDto(record);
         }
 
-        public async Task<DeviceBorrowRecordDto?> ReturnAsync(Guid id, ReturnDeviceRequest request, CancellationToken ct = default)
+        public async Task<DeviceBorrowRecordDto?> ApproveAsync(
+            Guid id,
+            ApproveBorrowRequest? request,
+            string approvedBy,
+            Guid? approvedByUserId = null,
+            CancellationToken ct = default)
         {
             var record = await _db.DeviceBorrowRecords
                                   .Include(b => b.Device)
@@ -194,9 +204,98 @@ namespace DeskPilot.Server.Services
 
             if (record == null) return null;
 
-            if (record.Status != BorrowStatus.Borrowing)
+            if (record.Status != BorrowStatus.Pending)
             {
-                throw new InvalidOperationException($"Phiếu mượn '{id}' đã được xử lý trước đó (trạng thái: {record.Status}).");
+                throw new InvalidOperationException($"Phiếu mượn không ở trạng thái Chờ duyệt (hiện tại: {record.Status}).");
+            }
+
+            if (record.Device == null || record.Device.Status != DeviceStatus.InStock)
+            {
+                throw new InvalidOperationException($"Thiết bị '{record.Device?.DeviceCode}' hiện không sẵn sàng trong kho để bàn giao.");
+            }
+
+            var now = DateTime.UtcNow;
+            record.Status = BorrowStatus.Borrowing;
+            record.BorrowDate = now;
+            record.ApprovedBy = approvedBy;
+            record.ApprovedByUserId = approvedByUserId;
+            record.ApprovedAt = now;
+            record.HandledBy = approvedBy;
+            record.UpdatedAt = now;
+
+            if (!string.IsNullOrWhiteSpace(request?.InitialCondition))
+                record.InitialCondition = request.InitialCondition.Trim();
+            if (!string.IsNullOrWhiteSpace(request?.Notes))
+                record.Notes = string.IsNullOrWhiteSpace(record.Notes) ? request.Notes.Trim() : $"{record.Notes}\n[Duyệt]: {request.Notes.Trim()}";
+
+            record.Device.Status = DeviceStatus.Borrowed;
+            record.Device.Department = record.BorrowerDepartment;
+            record.Device.AssignedTo = record.BorrowerName;
+            record.Device.UpdatedAt = now;
+
+            await _db.SaveChangesAsync(ct);
+
+            await _actionLogService.CreateAsync(
+                targetMachine: record.MachineId ?? record.Device.DeviceCode,
+                commandName: $"Duyệt bàn giao thiết bị [{record.Device.DeviceCode}] {record.Device.Name} -> {record.BorrowerName}",
+                executedBy: approvedBy,
+                executedByUserId: approvedByUserId,
+                ct: ct);
+
+            return MapToDto(record);
+        }
+
+        public async Task<DeviceBorrowRecordDto?> RejectAsync(
+            Guid id,
+            RejectBorrowRequest request,
+            string rejectedBy,
+            Guid? rejectedByUserId = null,
+            CancellationToken ct = default)
+        {
+            var record = await _db.DeviceBorrowRecords
+                                  .Include(b => b.Device)
+                                  .FirstOrDefaultAsync(b => b.Id == id, ct);
+
+            if (record == null) return null;
+
+            if (record.Status != BorrowStatus.Pending)
+            {
+                throw new InvalidOperationException($"Chỉ có thể từ chối phiếu ở trạng thái Chờ duyệt (hiện tại: {record.Status}).");
+            }
+
+            var reason = string.IsNullOrWhiteSpace(request?.Reason) ? "Không đáp ứng điều kiện mượn thiết bị." : request.Reason.Trim();
+            var now = DateTime.UtcNow;
+
+            record.Status = BorrowStatus.Rejected;
+            record.RejectionReason = reason;
+            record.ApprovedBy = rejectedBy;
+            record.ApprovedByUserId = rejectedByUserId;
+            record.ApprovedAt = now;
+            record.UpdatedAt = now;
+
+            await _db.SaveChangesAsync(ct);
+
+            await _actionLogService.CreateAsync(
+                targetMachine: record.MachineId ?? record.Device?.DeviceCode ?? "N/A",
+                commandName: $"Từ chối mượn thiết bị [{record.Device?.DeviceCode}] của {record.BorrowerName} — Lý do: {reason}",
+                executedBy: rejectedBy,
+                executedByUserId: rejectedByUserId,
+                ct: ct);
+
+            return MapToDto(record);
+        }
+
+        public async Task<DeviceBorrowRecordDto?> ReturnAsync(Guid id, ReturnDeviceRequest request, Guid? receivedByUserId = null, CancellationToken ct = default)
+        {
+            var record = await _db.DeviceBorrowRecords
+                                  .Include(b => b.Device)
+                                  .FirstOrDefaultAsync(b => b.Id == id, ct);
+
+            if (record == null) return null;
+
+            if (record.Status != BorrowStatus.Borrowing && record.Status != BorrowStatus.Overdue)
+            {
+                throw new InvalidOperationException($"Phiếu mượn '{id}' không ở trạng thái Đang mượn (hiện tại: {record.Status}).");
             }
 
             record.ActualReturnDate = request.ActualReturnDate.EnsureUtc();
@@ -231,9 +330,10 @@ namespace DeskPilot.Server.Services
 
             // Ghi log kiểm toán
             await _actionLogService.CreateAsync(
-                targetMachine: record.MachineId ?? "N/A",
+                targetMachine: record.MachineId ?? record.Device?.DeviceCode ?? "N/A",
                 commandName: $"Nhận trả thiết bị [{record.Device?.DeviceCode}] {record.Device?.Name} từ {record.BorrowerName} - Tình trạng: {request.ReturnCondition ?? "Bình thường"}",
                 executedBy: request.ReceivedBy ?? "IT Staff",
+                executedByUserId: receivedByUserId,
                 ct: ct);
 
             return MapToDto(record);
@@ -283,6 +383,10 @@ namespace DeskPilot.Server.Services
                 ReturnCondition = b.ReturnCondition,
                 HandledBy = b.HandledBy,
                 ReceivedBy = b.ReceivedBy,
+                ApprovedByUserId = b.ApprovedByUserId,
+                ApprovedBy = b.ApprovedBy,
+                ApprovedAt = b.ApprovedAt,
+                RejectionReason = b.RejectionReason,
                 Notes = b.Notes,
                 CreatedAt = b.CreatedAt,
                 UpdatedAt = b.UpdatedAt

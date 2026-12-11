@@ -12,5 +12,11 @@ namespace DeskPilot.Server.Services
 
         // Đánh dấu toàn bộ máy offline (dùng khi Server khởi động lại)
         Task MarkAllOfflineAsync(CancellationToken ct = default);
+
+        // Đánh dấu hoặc bỏ đánh dấu máy chủ / máy quan trọng
+        Task<bool> SetCriticalAsync(string machineName, bool isCritical, CancellationToken ct = default);
+
+        // Kiểm tra máy có phải máy quan trọng (IsCritical hoặc thiết bị loại Server)
+        Task<bool> IsCriticalMachineAsync(string machineName, CancellationToken ct = default);
     }
 }

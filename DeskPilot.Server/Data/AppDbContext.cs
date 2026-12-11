@@ -45,6 +45,17 @@ namespace DeskPilot.Server.Data
         public DbSet<KnowledgeArticle> KnowledgeArticles => Set<KnowledgeArticle>();
         public DbSet<KnowledgeChunk> KnowledgeChunks => Set<KnowledgeChunk>();
 
+        // Bảng xác thực & phân quyền RBAC (Users, Roles, UserRoles)
+        public DbSet<User> Users => Set<User>();
+        public DbSet<Role> Roles => Set<Role>();
+        public DbSet<UserRole> UserRoles => Set<UserRole>();
+
+        // Bảng chính sách SLA, Alert Rules, Nhật ký cảnh báo & Kênh thông báo Outbound (Feature #63 & #64)
+        public DbSet<SlaPolicy> SlaPolicies => Set<SlaPolicy>();
+        public DbSet<AlertRule> AlertRules => Set<AlertRule>();
+        public DbSet<AlertEvent> AlertEvents => Set<AlertEvent>();
+        public DbSet<NotificationChannel> NotificationChannels => Set<NotificationChannel>();
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -82,6 +93,7 @@ namespace DeskPilot.Server.Data
             modelBuilder.Entity<KnowledgeChunk>(e =>
             {
                 e.HasIndex(x => new { x.ArticleId, x.ChunkIndex });
+                e.HasIndex(x => x.EmbeddingModel);
             });
         }
     }

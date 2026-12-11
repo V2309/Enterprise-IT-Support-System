@@ -1,4 +1,8 @@
 using DeskPilot.Server.Hubs;
+using DeskPilot.Server.Models;
+using DeskPilot.Server.Services.AlertsSla;
+using DeskPilot.Server.Services.Notifications;
+using DeskPilot.Shared.DTO;
 using Microsoft.AspNetCore.SignalR;
 
 namespace DeskPilot.Server.Services
@@ -48,6 +52,8 @@ namespace DeskPilot.Server.Services
                             _logger.LogInformation("[OFFLINE] Máy {MachineName} đã mất kết nối.", machineName);
                             await _hubContext.Clients.Group(SupportHub.AdminsGroup)
                                 .SendAsync("MachineWentOffline", machineName, stoppingToken);
+
+                            await NotifyIfCriticalOfflineAsync(machineName, stoppingToken);
                         }
 
                         // Ghi ngay khi có máy offline, còn lại gom theo chu kỳ FlushInterval
@@ -72,6 +78,52 @@ namespace DeskPilot.Server.Services
                 // Lưu nốt dữ liệu còn lại trước khi tắt
                 try { await FlushAsync(CancellationToken.None); }
                 catch (Exception ex) { _logger.LogError(ex, "[HeartbeatMonitor] Lỗi lưu dữ liệu khi tắt Server"); }
+            }
+        }
+
+        private async Task NotifyIfCriticalOfflineAsync(string machineName, CancellationToken ct)
+        {
+            try
+            {
+                using var scope = _scopeFactory.CreateScope();
+                var machineService = scope.ServiceProvider.GetRequiredService<IMachineService>();
+                var isCritical = await machineService.IsCriticalMachineAsync(machineName, ct);
+                if (!isCritical) return;
+
+                var slaAlertService = scope.ServiceProvider.GetRequiredService<ISlaAlertService>();
+                var notificationDispatcher = scope.ServiceProvider.GetRequiredService<INotificationDispatcher>();
+
+                var title = $"[MÁY QUAN TRỌNG OFFLINE] {machineName} mất kết nối";
+                var body =
+                    $"Máy chủ / máy quan trọng {machineName} vừa mất tín hiệu heartbeat quá {HeartbeatTimeout.TotalSeconds:0} giây.\n" +
+                    "Vui lòng kiểm tra nguồn điện, kết nối mạng hoặc dịch vụ DeskPilot.Client ngay lập tức.";
+
+                var mailRes = await notificationDispatcher.DispatchAsync(new OutboundNotificationMessage(
+                    EventType: NotificationEventTypes.MachineOffline,
+                    Severity: TicketPriorityLevels.Critical,
+                    Title: title,
+                    BodyText: body,
+                    MachineName: machineName), ct);
+
+                var alertEvent = await slaAlertService.RecordAlertEventAsync(new AlertEvent
+                {
+                    RuleName = "Giám sát máy chủ / máy quan trọng",
+                    EventType = NotificationEventTypes.MachineOffline,
+                    Severity = TicketPriorityLevels.Critical,
+                    MachineName = machineName,
+                    Title = title,
+                    Message = body,
+                    ActionTaken = "Cảnh báo máy quan trọng Offline",
+                    EmailSent = mailRes.Sent,
+                    EmailError = mailRes.ErrorMessage
+                }, ct);
+
+                await _hubContext.Clients.Group(SupportHub.AdminsGroup)
+                    .SendAsync("ReceiveAlertEvent", alertEvent, ct);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _logger.LogWarning(ex, "[HeartbeatMonitor] Lỗi gửi cảnh báo máy quan trọng Offline cho {MachineName}", machineName);
             }
         }
 

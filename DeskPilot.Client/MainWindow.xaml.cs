@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
@@ -7,6 +8,7 @@ using DeskPilot.Client.Helpers;
 using DeskPilot.Client.Models;
 using DeskPilot.Client.Services;
 using DeskPilot.Client.ViewModels;
+using DeskPilot.Client.Views;
 using DeskPilot.Shared.DTO;
 
 namespace DeskPilot.Client
@@ -47,6 +49,8 @@ namespace DeskPilot.Client
 
             _signalRService.OnRemoteCommandExecuted += OnRemoteCommandExecuted;
             _signalRService.OnChatMessageReceived += OnChatMessageReceived;
+            _signalRService.OnTicketClosedForRating += OnTicketClosedForRating;
+            _signalRService.OnScreenshotConsentRequested += OnScreenshotConsentRequested;
             _signalRService.OnStatusChanged += OnConnectionStatusChanged;
 
             Loaded += async (_, _) => await _signalRService.StartConnectionAsync();
@@ -184,6 +188,104 @@ namespace DeskPilot.Client
                 else
                 {
                     ChatOverlay.ScrollToEnd();
+                }
+            });
+        }
+
+        private void OnTicketClosedForRating(TicketClosedNotificationDto notice)
+        {
+            Dispatcher.BeginInvoke(async () =>
+            {
+                var ratingWin = new CsatRatingWindow(notice);
+                ratingWin.ShowDialog();
+
+                if (!ratingWin.Submitted) return;
+
+                try
+                {
+                    await _signalRService.SubmitTicketRatingAsync(
+                        notice.TicketId,
+                        ratingWin.SelectedRating,
+                        ratingWin.Comment,
+                        ratingWin.SelectedTarget);
+
+                    _trayService.ShowInfoNotification(
+                        "Cảm ơn bạn đã đánh giá!",
+                        $"Đã gửi đánh giá {ratingWin.SelectedRating}/5 sao cho Ticket #{notice.TicketId}.");
+                }
+                catch (Exception ex)
+                {
+                    _trayService.ShowInfoNotification(
+                        "Không gửi được đánh giá",
+                        ex.Message,
+                        isWarning: true);
+                }
+            });
+        }
+
+        private void OnScreenshotConsentRequested(RemoteScreenshotRequestDto request)
+        {
+            Dispatcher.BeginInvoke(async () =>
+            {
+                var consentWin = new ScreenshotConsentWindow(request);
+                consentWin.ShowDialog();
+
+                if (!consentWin.IsApproved)
+                {
+                    var reasonMsg = consentWin.TimedOut
+                        ? "Hết thời gian chờ phản hồi (60 giây), yêu cầu tự động từ chối."
+                        : "Nhân viên đã từ chối yêu cầu chụp màn hình.";
+
+                    await _signalRService.ReportScreenshotResultAsync(new RemoteScreenshotResponseDto
+                    {
+                        RequestId = request.RequestId,
+                        MachineName = Environment.MachineName,
+                        UserName = Environment.UserName,
+                        Approved = false,
+                        Message = reasonMsg
+                    });
+                    return;
+                }
+
+                try
+                {
+                    // Đợi hộp thoại đóng hoàn toàn để không che nội dung màn hình cần chụp
+                    await Task.Delay(250);
+
+                    var pngBytes = ScreenCaptureService.CaptureScreenPngBytes();
+                    await using var ms = new MemoryStream(pngBytes);
+                    var fileName = $"screenshot_{Environment.MachineName}_{DateTime.Now:yyyyMMdd_HHmmss}.png";
+                    var imageUrl = await _mediaUploadService.UploadScreenshotStreamAsync(ms, fileName);
+
+                    await _signalRService.ReportScreenshotResultAsync(new RemoteScreenshotResponseDto
+                    {
+                        RequestId = request.RequestId,
+                        MachineName = Environment.MachineName,
+                        UserName = Environment.UserName,
+                        Approved = true,
+                        ImageUrl = imageUrl,
+                        Message = "Nhân viên đã đồng ý và gửi ảnh chụp màn hình thành công."
+                    });
+
+                    _trayService.ShowInfoNotification(
+                        "Đã gửi ảnh chụp màn hình",
+                        $"Ảnh màn hình đã được gửi tới {request.RequestedBy} để hỗ trợ kiểm tra lỗi.");
+                }
+                catch (Exception ex)
+                {
+                    await _signalRService.ReportScreenshotResultAsync(new RemoteScreenshotResponseDto
+                    {
+                        RequestId = request.RequestId,
+                        MachineName = Environment.MachineName,
+                        UserName = Environment.UserName,
+                        Approved = false,
+                        Message = $"Nhân viên đã đồng ý nhưng chụp/tải ảnh thất bại: {ex.Message}"
+                    });
+
+                    _trayService.ShowInfoNotification(
+                        "Lỗi gửi ảnh chụp màn hình",
+                        ex.Message,
+                        isWarning: true);
                 }
             });
         }

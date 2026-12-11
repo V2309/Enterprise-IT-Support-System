@@ -28,7 +28,7 @@
             <Grid RowDefinitions="42,*,Auto">
                 <!-- Table Header -->
                 <Border Grid.Row="0" Classes="tableHeader">
-                    <Grid ColumnDefinitions="185,175,240,*" VerticalAlignment="Center">
+                    <Grid ColumnDefinitions="170,150,*,200" ColumnSpacing="14" VerticalAlignment="Center">
                         <TextBlock Grid.Column="0" Text="THỜI GIAN THỰC THI" Classes="tableHeaderText"/>
                         <TextBlock Grid.Column="1" Text="MÁY NHẬN LỆNH" Classes="tableHeaderText"/>
                         <TextBlock Grid.Column="2" Text="LỆNH THỰC THI" Classes="tableHeaderText"/>
@@ -57,21 +57,25 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="h:ActionLogRow">
                                 <Border Classes="tableRow">
-                                    <Grid ColumnDefinitions="185,175,240,*" VerticalAlignment="Center">
+                                    <Grid ColumnDefinitions="170,150,*,200" ColumnSpacing="14" VerticalAlignment="Center">
                                         <TextBlock Grid.Column="0" Text="{Binding Item.ExecutedAt, StringFormat='{}{0:HH:mm:ss dd/MM/yyyy}'}"
                                                    Foreground="{StaticResource InkTertiary}" FontSize="12" VerticalAlignment="Center"/>
 
                                         <TextBlock Grid.Column="1" Text="{Binding Item.TargetMachine}"
-                                                   FontWeight="SemiBold" FontSize="12.5" Foreground="{StaticResource InkPrimary}" VerticalAlignment="Center"/>
+                                                   FontWeight="SemiBold" FontSize="12.5" Foreground="{StaticResource InkPrimary}"
+                                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
 
                                         <Border Grid.Column="2" Background="{StaticResource SurfaceMutedBg}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1"
-                                                CornerRadius="7" Padding="9,3.5" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                CornerRadius="7" Padding="9,3.5" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                                ToolTip.Tip="{Binding Item.CommandName}">
                                             <TextBlock Text="{Binding Item.CommandName}" FontFamily="{StaticResource MonoFontFamily}"
-                                                       FontSize="11.5" Foreground="{StaticResource InkSecondary}" FontWeight="SemiBold"/>
+                                                       FontSize="11.5" Foreground="{StaticResource InkSecondary}" FontWeight="SemiBold"
+                                                       TextTrimming="CharacterEllipsis"/>
                                         </Border>
 
                                         <TextBlock Grid.Column="3" Text="{Binding Item.ExecutedBy}"
-                                                   FontSize="12.5" Foreground="{StaticResource InkTertiary}" VerticalAlignment="Center"/>
+                                                   FontSize="12.5" Foreground="{StaticResource InkTertiary}"
+                                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                                     </Grid>
                                 </Border>
                             </DataTemplate>

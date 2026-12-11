@@ -1,4 +1,5 @@
 using DeskPilot.Shared;
+using DeskPilot.Shared.DTO;
 using System;
 using System.Collections.ObjectModel;
 using System.Threading.Tasks;
@@ -11,9 +12,40 @@ namespace DeskPilot.Admin.Avalonia.ViewModels
         public ObservableCollection<ActionLogDto> ActionLogs { get; set; } = new();
 
         public event Action<string, string, bool, string>? OnCommandFeedback;
+        public event Action<RemoteScreenshotResponseDto>? OnScreenshotResultReceived;
 
         private void RaiseCommandFeedback(string machineName, string commandName, bool isSuccess, string message)
             => OnCommandFeedback?.Invoke(machineName, commandName, isSuccess, message);
+
+        private void RaiseScreenshotResult(RemoteScreenshotResponseDto response)
+            => OnScreenshotResultReceived?.Invoke(response);
+
+        // Yêu cầu chụp màn hình từ xa có xin phép tới máy trạm
+        public async Task<bool> RequestRemoteScreenshotAsync(string targetMachine, string? reason = null)
+        {
+            if (!_hubService.IsConnected)
+            {
+                _ = DeskPilot.Admin.Avalonia.Services.ModalDialogService.ShowWarningAsync(
+                    "Thông Báo Kết Nối",
+                    "Chưa kết nối được với Server! Đang tự động kết nối lại...");
+                _ = _hubService.ConnectWithRetryAsync();
+                return false;
+            }
+
+            try
+            {
+                await _hubService.RequestRemoteScreenshotAsync(targetMachine, reason);
+                AddIncident(targetMachine, "", "Đã gửi yêu cầu chụp màn hình (chờ nhân viên đồng ý)", "Xin phép", "#2563eb", "#eff6ff", "#1d4ed8");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                _ = DeskPilot.Admin.Avalonia.Services.ModalDialogService.ShowWarningAsync(
+                    "Không Thể Yêu Cầu Chụp Màn Hình",
+                    CleanHubError(ex));
+                return false;
+            }
+        }
 
         // Phát lệnh từ xa xuống máy chỉ định
         public async Task SendCommandAsync(string targetMachine, string commandName)

@@ -31,7 +31,7 @@ public partial class MaintenanceEditDialog : UserControl
             TxtModalTitle.Text = "Lập Kế Hoạch Bảo Trì Mới";
             ModalTitle.Text = "";
             ModalChecklist.Text = "";
-            ModalTechnician.Text = "IT Support";
+            ModalTechnician.Text = _viewModel.IsAuthenticated ? _viewModel.CurrentUserDisplayName : "IT Support";
             ModalScheduledDate.SelectedDate = DateTime.Now.AddDays(7);
             ModalDevice.SelectedItem = null;
 
@@ -80,7 +80,9 @@ public partial class MaintenanceEditDialog : UserControl
             MaintenanceType = ComboBoxHelper.GetSelectedTagOrContent(ModalType) ?? "FullInspection",
             Frequency = ComboBoxHelper.GetSelectedTagOrContent(ModalFrequency) ?? "Quarterly",
             ScheduledDate = ModalScheduledDate.SelectedDate ?? DateTime.UtcNow.AddDays(7),
-            AssignedTechnician = string.IsNullOrWhiteSpace(ModalTechnician.Text) ? "IT Support" : ModalTechnician.Text.Trim(),
+            AssignedTechnician = string.IsNullOrWhiteSpace(ModalTechnician.Text)
+                ? (_viewModel.IsAuthenticated ? _viewModel.CurrentUserDisplayName : "IT Support")
+                : ModalTechnician.Text.Trim(),
             Status = ComboBoxHelper.GetSelectedTagOrContent(ModalStatus) ?? "Planned",
             ChecklistNotes = string.IsNullOrWhiteSpace(ModalChecklist.Text) ? null : ModalChecklist.Text.Trim()
         };

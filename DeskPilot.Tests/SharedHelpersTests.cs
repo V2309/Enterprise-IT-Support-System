@@ -95,4 +95,34 @@ public class SharedHelpersTests
         Assert.Equal(MarkdownBlockKind.Paragraph, blocks[3].Kind);
         Assert.Equal("Xong.", blocks[3].Inlines.First().Text);
     }
+
+    [Fact]
+    public void SimpleMarkdownParser_ParsesNumberedStepsCodeBlocksQuotesAndRules()
+    {
+        var md =
+            "1. Mở **FortiClient** và nhập `10443`\n" +
+            "2. Chạy lệnh:\n" +
+            "```powershell\n" +
+            "ipconfig /flushdns\n" +
+            "```\n" +
+            "> Lưu ý: Tắt VPN cá nhân trước\n" +
+            "---";
+
+        var blocks = SimpleMarkdownParser.Parse(md);
+
+        Assert.Equal(5, blocks.Count);
+        Assert.Equal(MarkdownBlockKind.NumberedItem, blocks[0].Kind);
+        Assert.Equal(1, blocks[0].ItemNumber);
+        Assert.Contains(blocks[0].Inlines, s => s.Kind == MarkdownInlineKind.Code && s.Text == "10443");
+
+        Assert.Equal(MarkdownBlockKind.NumberedItem, blocks[1].Kind);
+        Assert.Equal(2, blocks[1].ItemNumber);
+
+        Assert.Equal(MarkdownBlockKind.CodeBlock, blocks[2].Kind);
+        Assert.Equal("powershell", blocks[2].CodeLanguage);
+        Assert.Equal("ipconfig /flushdns", blocks[2].RawText);
+
+        Assert.Equal(MarkdownBlockKind.Quote, blocks[3].Kind);
+        Assert.Equal(MarkdownBlockKind.HorizontalRule, blocks[4].Kind);
+    }
 }

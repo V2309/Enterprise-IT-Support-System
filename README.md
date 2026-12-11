@@ -133,7 +133,7 @@ ImageKit__PublicKey=<imagekit-public-key>
 ImageKit__PrivateKey=<imagekit-private-key>
 ImageKit__UrlEndpoint=<imagekit-url-endpoint>
 Gemini__ApiKey=<gemini-api-key>
-Gemini__Model=gemini-3.8-flash
+Gemini__Model=gemini-2.5-flash
 ```
 
 ### 2. Run the Server with Docker

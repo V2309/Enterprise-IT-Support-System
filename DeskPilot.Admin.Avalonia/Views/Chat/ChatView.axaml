@@ -110,6 +110,15 @@
                     <!-- Thread Header -->
                     <Border Grid.Row="0" Background="{StaticResource SurfaceBg}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="0,0,0,1" Padding="20,10">
                         <DockPanel LastChildFill="True">
+                            <Button DockPanel.Dock="Right"
+                                    Classes="btnTinted"
+                                    Content="📷 Xin xem màn hình"
+                                    Padding="12,6" FontSize="12"
+                                    VerticalAlignment="Center"
+                                    IsVisible="{Binding SelectedConversation.IsOnline}"
+                                    Click="BtnRequestScreenshot_Click"
+                                    ToolTip.Tip="Gửi yêu cầu chụp màn hình có xin phép tới nhân viên"/>
+
                             <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
                                 <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
                                     <TextBlock Text="{Binding SelectedConversation.MachineName}" FontSize="15" FontWeight="Bold" Foreground="{StaticResource InkPrimary}"/>

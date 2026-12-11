@@ -23,7 +23,7 @@ public partial class MaintenanceCompleteDialog : UserControl
         _scheduleId = item.Id;
 
         TxtCompleteSubtitle.Text = $"Nghiệm thu: {item.Title}";
-        CompletePerformedBy.Text = item.AssignedTechnician;
+        CompletePerformedBy.Text = _viewModel.IsAuthenticated ? _viewModel.CurrentUserDisplayName : item.AssignedTechnician;
         CompleteResultSummary.Text = item.ResultSummary ?? "";
     }
 
@@ -42,7 +42,9 @@ public partial class MaintenanceCompleteDialog : UserControl
         var req = new CompleteMaintenanceRequest
         {
             PerformedDate = DateTime.UtcNow,
-            PerformedBy = string.IsNullOrWhiteSpace(CompletePerformedBy.Text) ? "IT Support" : CompletePerformedBy.Text.Trim(),
+            PerformedBy = string.IsNullOrWhiteSpace(CompletePerformedBy.Text)
+                ? (_viewModel.IsAuthenticated ? _viewModel.CurrentUserDisplayName : "IT Support")
+                : CompletePerformedBy.Text.Trim(),
             ResultSummary = summary
         };
 
